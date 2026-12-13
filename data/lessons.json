@@ -1,0 +1,1115 @@
+{
+ "title": "Fold Lab",
+ "subtitle": "AlphaFold3 structure prediction · MIP 662",
+ "intro": "<p>Fold Lab walks through a real AlphaFold3 prediction from start to finish: the protein, the input file, the MSA, the run on bgeissgpu-01, the files AF3 writes and every confidence metric in them. The protein is a flavivirus NS3 (a protease and a helicase in one chain) folded with one ATP.</p>\n<p>Every number on this site comes from real AF3 runs on our cluster. We made 25 models of the protein with ATP, 25 of the protein alone, and 25 of the protein with ATP but no MSA. Use it for the Week 5 recitation and as a guide for Miniproject 1. Nothing is graded and your progress stays in this browser.</p>",
+ "filesIntro": "<p>These are the real files from the runs. Open the models in PyMOL, ChimeraX or VMD and repeat what you do here. The mmCIF B-factor column holds pLDDT.</p>",
+ "install": "<p>On bgeissgpu-01, AF3 is installed as a module that only runs inference. It does not have the genetic databases, so build the MSA first (we used the ColabFold MMseqs2 server) and put it in the input JSON with <code>\"unpairedMsa\"</code>, <code>\"pairedMsa\": \"\"</code> and <code>\"templates\": []</code>. Then run AF3 with <code>--run_data_pipeline=false</code>.</p>\n<p>The AF3 code is on <a href=\"https://github.com/google-deepmind/alphafold3\">GitHub</a>. The model weights are only available from Google DeepMind on request, for non-commercial use. For a quick try without a cluster, the <a href=\"https://alphafoldserver.com\">AlphaFold Server</a> runs the same model in a browser.</p>",
+ "footer": "<p>The structures and confidence values on this site are AlphaFold3 output and are provided under and subject to the <a href=\"https://github.com/google-deepmind/alphafold3/blob/main/OUTPUT_TERMS_OF_USE.md\">AlphaFold 3 Output Terms of Use</a>. The site rounds and regroups them for display but does not change them. AlphaFold3: Abramson, J. et al. Accurate structure prediction of biomolecular interactions with AlphaFold 3. <i>Nature</i> 630, 493 to 500 (2024). This site is not affiliated with or endorsed by Google DeepMind. Nothing you do here is sent anywhere, and your progress is saved in this browser only.</p>",
+ "files": [
+  {
+   "name": "ns3_atp_input.json",
+   "about": "The input JSON for the protein with ATP, as a student would write it (no MSA).",
+   "size": "1 KB"
+  },
+  {
+   "name": "ns3_atp_model.cif",
+   "about": "The top ranked model of the protein with ATP.",
+   "size": "441 KB"
+  },
+  {
+   "name": "ns3_atp_summary_confidences.json",
+   "about": "Summary metrics of that model.",
+   "size": "1 KB"
+  },
+  {
+   "name": "ns3_atp_ranking_scores.csv",
+   "about": "Ranking scores of all 25 models.",
+   "size": "1 KB"
+  },
+  {
+   "name": "ns3_apo_model.cif",
+   "about": "The top ranked model of the protein alone.",
+   "size": "417 KB"
+  },
+  {
+   "name": "ns3_atp_nomsa_model.cif",
+   "about": "The top ranked model of the protein with ATP and no MSA.",
+   "size": "441 KB"
+  },
+  {
+   "name": "AF3_OUTPUT_TERMS_OF_USE.md",
+   "about": "The terms that come with every AF3 output folder.",
+   "size": "13 KB"
+  },
+  {
+   "name": "LEGALLY_BINDING_TERMS_OF_USE.txt",
+   "about": "The notice the AF3 terms ask for when output is shared.",
+   "size": "1 KB"
+  }
+ ],
+ "lessons": [
+  {
+   "id": "protein",
+   "title": "The protein we are folding",
+   "summary": "A flavivirus NS3: a protease and a helicase in one chain, and why we add ATP.",
+   "intro": "<p>Every prediction starts with a question. Ours is simple: what does this protein look like, and where does ATP sit on it?</p>\n<p>The sequence is 619 residues of a flavivirus NS3 protein. NS3 is two enzymes in one chain. The first part (about residues 1 to 170) is a serine protease that cuts the viral polyprotein. The rest (about 180 to 619) is a helicase that unwinds the viral RNA, and it burns ATP to do it. A short linker joins the two domains.</p>\n<p>Helicases like this one carry short sequence motifs that tell you where the ATP goes. The Walker A motif (GxGKT, where x is any residue) wraps around the phosphates, and its lysine grabs the beta and gamma phosphates. The DExH box (here DEAH) holds the magnesium and does the chemistry. We will use these motifs later to decide whether AlphaFold3 put the ATP in a believable place.</p>\n<p>In this lesson you only look at the sequence. Use the search box to find motifs. A dot means any residue, so <code>G.GKT</code> finds the Walker A motif.</p>",
+   "exercises": [
+    {
+     "id": "length",
+     "title": "How long is it",
+     "prompt": "<p>Look at the sequence on the right. AF3 treats every residue of a protein as one token, so the length tells you how big the job is.</p>",
+     "hints": [
+      "The number next to the search box is the length."
+     ],
+     "explain": "<p>The box under the search field reads the length when it is empty. AF3 will also add one token for every heavy atom of the ATP.</p>",
+     "panel": {
+      "type": "sequence"
+     },
+     "questions": [
+      {
+       "ask": "<p>How many residues does the protein have?</p>",
+       "type": "number",
+       "fact": "seq.length",
+       "answer": 619,
+       "tol": 0,
+       "hint": "The search box says the length before you type anything."
+      }
+     ]
+    },
+    {
+     "id": "walker-a",
+     "title": "Find the Walker A motif",
+     "prompt": "<p>Type <code>G.GKT</code> in the search box. The dot matches any residue.</p>",
+     "hints": [
+      "The match is five residues long. Count to the fourth one.",
+      "Hover a letter to see its number."
+     ],
+     "explain": "<p>Search <code>G.GKT</code>. The match covers five residues and the K is the fourth. Remember this number for the ATP lesson.</p>",
+     "panel": {
+      "type": "sequence"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "motif",
+       "with": "G.GKT",
+       "say": "Search for <code>G.GKT</code>"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>What is the residue number of the lysine (K) in the Walker A motif?</p>",
+       "type": "number",
+       "fact": "seq.walkerA_K",
+       "answer": 200,
+       "tol": 0,
+       "hint": "The search reports where the match starts and ends. K is the fourth letter of the five."
+      }
+     ]
+    },
+    {
+     "id": "deah",
+     "title": "Find the DEAH box",
+     "prompt": "<p>Now search for <code>DEAH</code>, the motif that holds the magnesium and splits ATP.</p>",
+     "hints": [
+      "Type DEAH in the box."
+     ],
+     "explain": "<p>Search <code>DEAH</code>. It sits in the helicase, like the Walker A motif. Both motifs belong to the ATP site.</p>",
+     "panel": {
+      "type": "sequence"
+     },
+     "questions": [
+      {
+       "ask": "<p>At what residue does DEAH start?</p>",
+       "type": "number",
+       "fact": "seq.DEAH_D",
+       "answer": 285,
+       "tol": 0,
+       "hint": "Use the number at the start of the match."
+      },
+      {
+       "ask": "<p>Which domain is it in?</p>",
+       "type": "choice",
+       "options": [
+        "Protease",
+        "Linker",
+        "Helicase"
+       ],
+       "answer": "Helicase",
+       "hint": "Check the shading, or compare the number with the domain ranges under the sequence."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "input",
+   "title": "Writing the AF3 input",
+   "summary": "The JSON file AlphaFold3 reads: chains, ligands and seeds.",
+   "intro": "<p>AlphaFold3 does not take a FASTA file. It reads one JSON file that lists every molecule in the job. Each entry is a <code>protein</code>, <code>rna</code>, <code>dna</code> or <code>ligand</code>, and each gets a chain id (an upper case letter). A ligand from the PDB Chemical Component Dictionary goes in by its three letter code, so ATP is <code>{\"ligand\": {\"id\": \"B\", \"ccdCodes\": [\"ATP\"]}}</code>.</p>\n<p>Three more fields are required. <code>\"dialect\": \"alphafold3\"</code> and <code>\"version\"</code> tell AF3 which format you wrote. <code>\"modelSeeds\"</code> is a list of random seeds. AF3 makes five models (samples) for every seed, so five seeds give 25 models.</p>\n<p>The panel on the right checks your JSON for the most common mistakes and tells you what to fix. It is a teaching checker, not the full parser in <code>run_alphafold.py</code>, so a real run can still find a problem it misses. You can find the full format in the AlphaFold3 documentation (<a href=\"https://github.com/google-deepmind/alphafold3/blob/main/docs/input.md\">docs/input.md</a>).</p>",
+   "exercises": [
+    {
+     "id": "fix",
+     "title": "Fix a broken input",
+     "prompt": "<p>This input has two mistakes that would stop AF3 before it starts. Read the messages under the box and fix them.</p>",
+     "hints": [
+      "Chain ids are upper case letters.",
+      "One required field is missing completely. Compare with the intro."
+     ],
+     "explain": "<p>Change <code>\"id\": \"a\"</code> to <code>\"id\": \"A\"</code> and add <code>\"dialect\": \"alphafold3\",</code> above <code>\"version\"</code>.</p>",
+     "panel": {
+      "type": "builder",
+      "start": "{\n  \"name\": \"ns3_atp\",\n  \"modelSeeds\": [1],\n  \"sequences\": [\n    {\"protein\": {\"id\": \"a\", \"sequence\": \"{{SEQ}}\"}}\n  ],\n  \"version\": 4\n}"
+     },
+     "checks": [
+      {
+       "type": "input",
+       "req": "valid",
+       "say": "The input passes the checks"
+      }
+     ]
+    },
+    {
+     "id": "add-atp",
+     "title": "Add the ATP",
+     "prompt": "<p>Add one ATP as chain B. Put a comma after the protein entry, then add the ligand entry.</p>",
+     "hints": [
+      "The ligand entry looks like <code>{\"ligand\": {\"id\": \"B\", \"ccdCodes\": [\"ATP\"]}}</code>."
+     ],
+     "explain": "<p>The <code>sequences</code> list becomes:</p><pre>[\n  {\"protein\": {\"id\": \"A\", \"sequence\": \"GGVLW...\"}},\n  {\"ligand\": {\"id\": \"B\", \"ccdCodes\": [\"ATP\"]}}\n]</pre>",
+     "panel": {
+      "type": "builder",
+      "start": "{\n  \"name\": \"ns3_atp\",\n  \"modelSeeds\": [1],\n  \"sequences\": [\n    {\"protein\": {\"id\": \"A\", \"sequence\": \"{{SEQ}}\"}}\n  ],\n  \"dialect\": \"alphafold3\",\n  \"version\": 4\n}"
+     },
+     "checks": [
+      {
+       "type": "input",
+       "req": "valid",
+       "say": "The input passes the checks"
+      },
+      {
+       "type": "input",
+       "req": "protein",
+       "say": "Chain A is the NS3 sequence"
+      },
+      {
+       "type": "input",
+       "req": "ligand:ATP",
+       "say": "There is an ATP ligand"
+      },
+      {
+       "type": "input",
+       "req": "chains:2",
+       "say": "There are two chains"
+      }
+     ]
+    },
+    {
+     "id": "seeds",
+     "title": "Seeds and models",
+     "prompt": "<p>Our real run used five seeds. Change <code>modelSeeds</code> to <code>[1, 2, 3, 4, 5]</code>.</p>",
+     "hints": [
+      "The message under the box says how many models the input makes."
+     ],
+     "explain": "<p>Five seeds times five samples is 25 models. Three seeds would give 15.</p>",
+     "panel": {
+      "type": "builder",
+      "start": "{\n  \"name\": \"ns3_atp\",\n  \"modelSeeds\": [1],\n  \"sequences\": [\n    {\"protein\": {\"id\": \"A\", \"sequence\": \"{{SEQ}}\"}},\n    {\"ligand\": {\"id\": \"B\", \"ccdCodes\": [\"ATP\"]}}\n  ],\n  \"dialect\": \"alphafold3\",\n  \"version\": 4\n}"
+     },
+     "checks": [
+      {
+       "type": "input",
+       "req": "seeds:5",
+       "say": "The input has five seeds"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>How many models will AF3 write with five seeds?</p>",
+       "type": "number",
+       "fact": "ns3_atp.n_samples",
+       "answer": 25,
+       "tol": 0,
+       "hint": "Five samples per seed."
+      },
+      {
+       "ask": "<p>How many would it write with three seeds?</p>",
+       "type": "number",
+       "answer": 15,
+       "tol": 0,
+       "hint": "Five samples per seed."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "msa",
+   "title": "The multiple sequence alignment",
+   "summary": "Where AF3 gets its evolutionary information, and how deep ours is.",
+   "intro": "<p>Before AF3 predicts anything it collects relatives of your protein from sequence databases and lines them up with it. This is the multiple sequence alignment (MSA). Residues that change together across evolution tend to touch in the folded protein, and this is a large part of how AF3 knows the fold.</p>\n<p>A full AF3 install searches about 630 GB of databases. The AF3 module on bgeissgpu-01 does not have them, so we built the MSA on the ColabFold MMseqs2 server instead (UniRef plus environmental sequences) and handed it to AF3 in the input JSON. AF3 then ran without templates. This is a common setup on clusters that do not keep the databases.</p>\n<p>The panel shows how many sequences the MSA holds, how many of them cover each residue, and how similar they are to our sequence.</p>",
+   "exercises": [
+    {
+     "id": "depth",
+     "title": "How deep is the MSA",
+     "prompt": "<p>Read the depth at the top of the panel and look at the coverage plot.</p>",
+     "hints": [
+      "A dip in the coverage plot means fewer relatives line up there."
+     ],
+     "explain": "<p>The depth is in the panel title. The coverage plot falls off where the hits stop aligning.</p>",
+     "panel": {
+      "type": "msa"
+     },
+     "questions": [
+      {
+       "ask": "<p>How many sequences are in the MSA, counting our own?</p>",
+       "type": "number",
+       "fact": "msa.depth",
+       "answer": 418,
+       "tol": 0,
+       "hint": "It is in the title of the panel."
+      },
+      {
+       "ask": "<p>Is any part of the protein covered by far fewer sequences than the rest?</p>",
+       "type": "choice",
+       "options": [
+        "Yes, the first few residues",
+        "Yes, the middle",
+        "No, coverage is even"
+       ],
+       "answer": "Yes, the first few residues",
+       "hint": "Look at the left and right edges of the coverage plot."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "run",
+   "title": "Running AF3 on bgeissgpu-01",
+   "summary": "What ran where, how long it took, and what the logs say.",
+   "intro": "<p>We ran three jobs on bgeissgpu-01, each on its own RTX PRO 6000 card: the protein with ATP, the protein alone, and the protein with ATP but no MSA. Each job made 25 models (five seeds). The MSA step ran once and all three jobs shared it (the no MSA job simply ignores it).</p>\n<p>AF3 has two halves. The data pipeline builds the MSA and finds templates. It runs on CPUs and is usually the slow part. Inference runs the network on the GPU. We skipped AF3's own data pipeline with <code>--run_data_pipeline=false</code> because the MSA was already in the input.</p>\n<p>The command for each job looked like this:</p>\n<pre>apptainer exec --nv alphafold3.sif python run_alphafold.py \\\n    --json_path=ns3_atp.json --model_dir=/root/models \\\n    --output_dir=out --run_data_pipeline=false</pre>",
+   "exercises": [
+    {
+     "id": "timings",
+     "title": "How long did it take",
+     "prompt": "<p>Read the timings at the top of the panel.</p>",
+     "hints": [
+      "The minutes are at the right end of each bar."
+     ],
+     "explain": "<p>Each bar is one step, with its time on the right.</p>",
+     "panel": {
+      "type": "run"
+     },
+     "questions": [
+      {
+       "ask": "<p>How many minutes did the ColabFold MSA take?</p>",
+       "type": "number",
+       "fact": "run.msa_min",
+       "answer": 2.7,
+       "tol": 0.2,
+       "hint": "It is the first bar. Give one decimal place."
+      },
+      {
+       "ask": "<p>How many minutes did inference take for the protein with ATP (25 models)?</p>",
+       "type": "number",
+       "fact": "run.ns3_atp_inference_min",
+       "answer": 4.2,
+       "tol": 0.2,
+       "hint": "Give one decimal place."
+      }
+     ]
+    },
+    {
+     "id": "logs",
+     "title": "Read a log",
+     "prompt": "<p>Pick the inference log for <code>ns3_atp</code> in the Logs menu and scroll through it. AF3 prints each seed as it finishes and the files it writes.</p>",
+     "hints": [
+      "The GPU box lists the cards in the machine."
+     ],
+     "explain": "<p>The GPU box is the output of <code>nvidia-smi</code> on bgeissgpu-01.</p>",
+     "panel": {
+      "type": "run"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "log",
+       "with": "ns3_atp_inference_default.log",
+       "say": "Open the ns3_atp inference log"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>Which card did the jobs run on?</p>",
+       "type": "choice",
+       "options": [
+        "NVIDIA RTX PRO 6000",
+        "NVIDIA A100",
+        "NVIDIA H100"
+       ],
+       "answer": "NVIDIA RTX PRO 6000",
+       "hint": "Look at the GPU box."
+      },
+      {
+       "ask": "<p>The log says how many tokens the input has. How many?</p>",
+       "type": "number",
+       "fact": "ns3_atp.n_tokens",
+       "answer": 650,
+       "tol": 0,
+       "hint": "Search the log for \"tokens\". It is 619 residues plus one token per ATP heavy atom.",
+       "why": "619 protein residues plus 31 ATP heavy atoms. AF3 pads this up to a bucket of 768 so it can reuse the compiled model."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "files",
+   "title": "What AF3 writes",
+   "summary": "The output folder, the ranking table and the top model.",
+   "intro": "<p>AF3 writes one folder per job, named after the <code>name</code> in the input. Inside are 25 sub folders, one for each seed and sample, and each holds a model (<code>model.cif</code>), the full confidence arrays (<code>confidences.json</code>) and the summary metrics (<code>summary_confidences.json</code>).</p>\n<p>The top level of the folder repeats the best model under the job name, with its two confidence files, and adds <code>ranking_scores.csv</code>, which lists every model with its ranking score. AF3 picks the top model by ranking score. The <code>data.json</code> file is the input with the MSA added.</p>\n<p>Models come as mmCIF, not PDB. PyMOL, ChimeraX and VMD all read mmCIF.</p>",
+   "exercises": [
+    {
+     "id": "ranking-csv",
+     "title": "Find the top model",
+     "prompt": "<p>Open <code>ns3_atp_ranking_scores.csv</code> in the panel. Find the row with the highest ranking score.</p>",
+     "hints": [
+      "The ranking score is the last column."
+     ],
+     "explain": "<p>Scan the ranking_score column for the largest value. The top level files are copies of that model.</p>",
+     "panel": {
+      "type": "files",
+      "job": "ns3_atp"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "open",
+       "with": "ns3_atp_ranking_scores.csv",
+       "say": "Open the ranking table"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>Which seed gave the top model?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top_seed",
+       "answer": 3,
+       "tol": 0,
+       "hint": "Highest number in the ranking_score column."
+      },
+      {
+       "ask": "<p>Which sample (0 to 4) of that seed?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top_sample",
+       "answer": 1,
+       "tol": 0,
+       "hint": "The sample column of the same row."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plddt",
+   "title": "pLDDT: confidence in each atom",
+   "summary": "The per-atom confidence, how to read it on the model, and what low pLDDT means.",
+   "intro": "<p>pLDDT is AF3's guess at how well each atom is placed relative to its neighbors, on a 0 to 100 scale. AF3 gives it for every atom and stores it in the B-factor column of the mmCIF, so PyMOL or ChimeraX can color by it. The site averages the atoms of each residue for the plot.</p>\n<p>The usual reading uses four bands. Above 90 the backbone and side chains are usually right. From 70 to 90 the backbone is usually right. From 50 to 70 treat it with caution. Below 50 the region is often disordered in reality, or AF3 simply does not know.</p>\n<p>pLDDT is local. A high pLDDT says the atom sits well among its neighbors. It says nothing about whether two domains are placed correctly relative to each other. That is the job of PAE, in the next lesson.</p>",
+   "exercises": [
+    {
+     "id": "read",
+     "title": "Read the model",
+     "prompt": "<p>The top model with ATP is colored by pLDDT. Hover the plot to read residues, and hover atoms in the 3D view.</p>",
+     "hints": [
+      "Under 50 is orange in the 3D view."
+     ],
+     "explain": "<p>The band counts sit under the plot. The domains are marked by the colored bars along the bottom.</p>",
+     "panel": {
+      "type": "plddt",
+      "job": "ns3_atp",
+      "sample": "top",
+      "mode": "plddt"
+     },
+     "questions": [
+      {
+       "ask": "<p>How many residues are in the very high band (pLDDT above 90)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.plddt.n_very_high",
+       "answer": 327,
+       "tol": 0,
+       "hint": "Read the band counts under the plot."
+      },
+      {
+       "ask": "<p>How many residues are very low (50 or less)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.plddt.n_very_low",
+       "answer": 18,
+       "tol": 0,
+       "hint": "Read the band counts under the plot."
+      },
+      {
+       "ask": "<p>Which domain has the higher average pLDDT?</p>",
+       "type": "choice",
+       "options": [
+        "Protease",
+        "Helicase",
+        "About the same"
+       ],
+       "fact": [
+        "ns3_atp.plddt.protease_mean",
+        "ns3_atp.plddt.helicase_mean"
+       ],
+       "derive": "higher_domain",
+       "answer": "Helicase",
+       "hint": "Compare the trace over the two colored bars under the plot."
+      }
+     ]
+    },
+    {
+     "id": "lowest",
+     "title": "The least confident region",
+     "prompt": "<p>Find the lowest point of the trace. Click it on the plot to show that residue as sticks in the 3D view.</p>",
+     "hints": [
+      "The readout under the plot names the residue under the mouse."
+     ],
+     "explain": "<p>Low pLDDT is common at chain ends, loops and linkers. These parts are often flexible in the real protein. Low pLDDT can also mean AF3 had too little information to place a region, so it is a flag to check, not a measurement of motion.</p>",
+     "panel": {
+      "type": "plddt",
+      "job": "ns3_atp",
+      "sample": "top",
+      "mode": "plddt"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "pick",
+       "say": "Click a residue on the plot or the model"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>Which residue has the lowest pLDDT?</p>",
+       "type": "number",
+       "fact": "ns3_atp.plddt.min_res",
+       "answer": 1,
+       "tol": 2,
+       "hint": "Hover the lowest dip. Within two residues counts."
+      },
+      {
+       "ask": "<p>Where in the 3D model is it?</p>",
+       "type": "choice",
+       "options": [
+        "On the surface or at an end",
+        "Buried in the core"
+       ],
+       "answer": "On the surface or at an end",
+       "hint": "Look where the sticks appear."
+      }
+     ]
+    },
+    {
+     "id": "nomsa",
+     "title": "Without the MSA",
+     "prompt": "<p>This is the same protein and ATP, folded with no MSA (only the sequence itself). Compare it with the model you just read.</p>",
+     "hints": [
+      "Switch back and forth with the Run menu."
+     ],
+     "explain": "<p>The MSA carries most of what AF3 knows about a protein like this. Without it, confidence falls, and the model may also be wrong.</p>",
+     "panel": {
+      "type": "plddt",
+      "job": "ns3_atp_nomsa",
+      "sample": "top",
+      "mode": "plddt"
+     },
+     "questions": [
+      {
+       "ask": "<p>How many residues are very high (above 90) without the MSA?</p>",
+       "type": "number",
+       "fact": "ns3_atp_nomsa.plddt.n_very_high",
+       "answer": 1,
+       "tol": 0,
+       "hint": "Band counts under the plot."
+      },
+      {
+       "ask": "<p>Compared with the run that had the MSA, is the average pLDDT higher or lower?</p>",
+       "type": "choice",
+       "options": [
+        "Higher",
+        "Lower",
+        "The same"
+       ],
+       "fact": [
+        "ns3_atp_nomsa.top.mean_plddt",
+        "ns3_atp.top.mean_plddt"
+       ],
+       "derive": "more_or_less",
+       "answer": "Lower",
+       "hint": "Compare the band counts of the two runs."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pae",
+   "title": "PAE: confidence in the arrangement",
+   "summary": "The predicted aligned error map, domains, and the ATP strip.",
+   "intro": "<p>The predicted aligned error (PAE) answers a different question from pLDDT. Take residue i, line the predicted and true structures up on it, and ask how far off residue j would be, in Å. AF3 gives this for every pair, so the result is a square map. Row i is the residue you align on, and column j is the residue whose error you read.</p>\n<p>Dark green means a small error. White means 30 Å or more. A dark square on the diagonal is a domain that AF3 is sure about internally. The off diagonal blocks tell you whether AF3 is sure how two domains sit relative to each other. Two confident domains can still have an uncertain arrangement.</p>\n<p>For a ligand, AF3 makes one token per heavy atom. Our ATP adds 31 tokens after residue 619, and they show up as a thin strip at the bottom and right edge of the map, past the purple line.</p>",
+   "exercises": [
+    {
+     "id": "domains",
+     "title": "Inside each domain",
+     "prompt": "<p>Drag a box over the protease block on the diagonal (residues 1 to 170 on both axes). The dashed lines mark the domain edges. The readout gives the mean PAE of the box. You can also type the rows and columns in the boxes under the map.</p>",
+     "hints": [
+      "Start the drag at the top left corner of the map and stop at the first dashed lines."
+     ],
+     "explain": "<p>Drag from the top left corner to where the dashed lines at residue 170 cross, or type rows 1 to 170 and columns 1 to 170. The 5 and 10 Å cut points in the answer are a rule of thumb for this course, not cutoffs from AF3.</p>",
+     "panel": {
+      "type": "pae",
+      "job": "ns3_atp",
+      "sample": "top"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "box",
+       "say": "Draw a box on the PAE map"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>What is the mean PAE inside the protease (Å)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.pae.protease",
+       "answer": 7.6,
+       "tol": 0.6,
+       "hint": "Your box does not need to be perfect. Within 0.6 Å counts."
+      },
+      {
+       "ask": "<p>How confident is AF3 about the protease on its own?</p>",
+       "type": "choice",
+       "options": [
+        "Confident, under 5 A",
+        "Fairly confident, 5 to 10 A",
+        "Not confident, 10 A or more"
+       ],
+       "fact": "ns3_atp.pae.protease",
+       "derive": "pae_confident",
+       "answer": "Fairly confident, 5 to 10 A",
+       "hint": "Compare your number with the options."
+      }
+     ]
+    },
+    {
+     "id": "between",
+     "title": "Between the domains",
+     "prompt": "<p>Now box the block where the rows are the protease (1 to 170) and the columns are the helicase (180 to 619). This is the error in the helicase when you align on the protease.</p>",
+     "hints": [
+      "The rows are the first 170 residues, the columns start after the second dashed line."
+     ],
+     "explain": "<p>The block is above the diagonal, to the right of the protease square. It is pale. AF3 is sure of each domain on its own but not of how they sit together. That fits NS3, whose protease can take different positions on the helicase in crystal structures. Lesson 9 shows the same thing from another angle.</p>",
+     "panel": {
+      "type": "pae",
+      "job": "ns3_atp",
+      "sample": "top"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "box",
+       "say": "Draw a box on the PAE map"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>What is the mean PAE of that block (Å)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.pae.prot_to_hel",
+       "answer": 27.3,
+       "tol": 0.8,
+       "hint": "Top right block of the map. Within 0.8 Å counts."
+      },
+      {
+       "ask": "<p>So how confident is AF3 about where the protease sits on the helicase?</p>",
+       "type": "choice",
+       "options": [
+        "Confident, under 5 A",
+        "Fairly confident, 5 to 10 A",
+        "Not confident, 10 A or more"
+       ],
+       "fact": "ns3_atp.pae.prot_to_hel",
+       "derive": "pae_confident",
+       "answer": "Not confident, 10 A or more",
+       "hint": "Same bands as before."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ptm",
+   "title": "pTM, ipTM and the chain metrics",
+   "summary": "The single numbers in summary_confidences.json, field by field.",
+   "intro": "<p>pTM and ipTM squeeze the PAE map into single numbers, both on a 0 to 1 scale. pTM is the predicted TM-score of the whole structure. Above 0.5 means the overall fold is probably right. ipTM looks only at the pairs between different chains, so it measures confidence in the interfaces. The AF3 documentation reads it in bands: above 0.8 confident, below 0.6 likely wrong, and 0.6 to 0.8 a gray zone.</p>\n<p>AF3 also breaks these down by chain. <code>chain_ptm</code> scores each chain alone. <code>chain_iptm</code> scores how well each chain sits on all the others, which is the number to watch for a ligand. <code>chain_pair_iptm</code> is a table for every pair of chains, and <code>chain_pair_pae_min</code> holds the smallest PAE between two chains. It is an error in Å, not a distance, but AF3 reports that it tends to be low when two chains interact.</p>\n<p>AF3 rounds every number in summary_confidences.json to two decimals.</p>\n<p>One caution about small molecules. TM-scores are harsh on small things, and AF3 notes that pTM falls below 0.05 when fewer than 20 tokens are involved. Our ATP has 31 tokens, so it is past that limit. However, the ATP's own <code>chain_ptm</code> only says how well its atoms are placed relative to each other. It says nothing about where the ATP sits on NS3. For that, read <code>chain_iptm</code>, <code>chain_pair_iptm</code> and the PAE between the ATP and the protein.</p>",
+   "exercises": [
+    {
+     "id": "whole",
+     "title": "The whole complex",
+     "prompt": "<p>Read the top model of the protein with ATP. Hover nothing, just read the table.</p>",
+     "hints": [
+      "The table lists the fields in the order AF3 wrote them."
+     ],
+     "explain": "<p>pTM and ipTM are near the bottom of the file. With only two chains, ipTM is the protein and ATP interface.</p>",
+     "panel": {
+      "type": "summary",
+      "job": "ns3_atp"
+     },
+     "questions": [
+      {
+       "ask": "<p>What is pTM?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top.ptm",
+       "answer": 0.73,
+       "tol": 0.005,
+       "hint": "Two decimals are enough."
+      },
+      {
+       "ask": "<p>What is ipTM?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top.iptm",
+       "answer": 0.93,
+       "tol": 0.005,
+       "hint": "Two decimals are enough."
+      },
+      {
+       "ask": "<p>Where does that ipTM fall?</p>",
+       "type": "choice",
+       "options": [
+        "Above 0.8, a confident interface",
+        "0.6 to 0.8, the gray zone",
+        "Below 0.6, likely wrong",
+        "null, because there is only one chain"
+       ],
+       "fact": "ns3_atp.top.iptm",
+       "derive": "iptm_band",
+       "answer": "Above 0.8, a confident interface",
+       "hint": "Use the bands from the reading."
+      }
+     ]
+    },
+    {
+     "id": "chains",
+     "title": "Chain by chain",
+     "prompt": "<p>Read the chain level fields. Chain A is the protein and chain B is the ATP.</p>",
+     "hints": [
+      "chain_pair tables read row first, then column."
+     ],
+     "explain": "<p>For one protein and one ligand, ipTM, chain_iptm of B and the off diagonal chain_pair_iptm all describe the same interface.</p>",
+     "panel": {
+      "type": "summary",
+      "job": "ns3_atp"
+     },
+     "questions": [
+      {
+       "ask": "<p>What is chain_iptm for the ATP (chain B)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top.chain_iptm_B",
+       "answer": 0.93,
+       "tol": 0.005,
+       "hint": "The second number in chain_iptm."
+      },
+      {
+       "ask": "<p>What is chain_pair_pae_min from the protein (row A) to the ATP (column B), in Å?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top.chain_pair_pae_min_AB",
+       "answer": 1.41,
+       "tol": 0.05,
+       "hint": "Row A, column B of that table."
+      }
+     ]
+    },
+    {
+     "id": "apo",
+     "title": "One chain only",
+     "prompt": "<p>Switch the Run menu to <b>Protein alone</b>.</p>",
+     "hints": [
+      "The Run menu is at the top of the panel."
+     ],
+     "explain": "<p>With one chain there is no interface, so AF3 writes null. pTM still scores the fold.</p>",
+     "panel": {
+      "type": "summary",
+      "job": "ns3_atp"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "job",
+       "with": "ns3_apo",
+       "say": "Switch to the protein alone"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>What does AF3 write for ipTM when there is one chain?</p>",
+       "type": "choice",
+       "options": [
+        "Above 0.8, a confident interface",
+        "0.6 to 0.8, the gray zone",
+        "Below 0.6, likely wrong",
+        "null, because there is only one chain"
+       ],
+       "fact": "ns3_apo.top.iptm",
+       "derive": "iptm_band",
+       "answer": "null, because there is only one chain",
+       "hint": "Look at the iptm row."
+      },
+      {
+       "ask": "<p>What is pTM of the protein alone?</p>",
+       "type": "number",
+       "fact": "ns3_apo.top.ptm",
+       "answer": 0.78,
+       "tol": 0.005,
+       "hint": "Two decimals."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ranking",
+   "title": "Ranking score and the other 24 models",
+   "summary": "How AF3 picks its top model, clashes, disorder, and how much the 25 models differ.",
+   "intro": "<p>AF3 sorts its models by <code>ranking_score</code>, which is 0.8 x ipTM + 0.2 x pTM + 0.5 x fraction_disordered, minus 100 if <code>has_clash</code> is true. With a single chain there is no ipTM, so AF3 uses pTM in place of the whole 0.8 x ipTM + 0.2 x pTM term. The disorder term rewards models that leave disordered regions loose instead of forcing them into fake helices. The clash term pushes a model to the bottom when a protein, RNA or DNA chain has many atoms closer than 1.1 Å to each other. Ligands are not checked. AF3 is clear that this number is for ranking only. Use pTM, ipTM, pLDDT and PAE to judge quality.</p>\n<p>Different seeds start the network from different random noise, so the 25 models are not identical. When they agree, you can trust the shared features more. When they disagree, the spread is information too.</p>",
+   "exercises": [
+    {
+     "id": "formula",
+     "title": "Rebuild the score",
+     "prompt": "<p>The calculator under the table is filled with the numbers of the top model. Check that the formula gives the ranking score AF3 wrote.</p>",
+     "hints": [
+      "Click a column heading to sort by it."
+     ],
+     "explain": "<p>The calculator uses the two decimal values from summary_confidences.json. AF3 computed its score from the unrounded numbers and kept them in ranking_scores.csv, which is what the table shows. The summary files round so much that many models tie at 0.90, so rank from the CSV.</p>\n<p>For the protein alone, ipTM is null. The calculator then does what AF3 does and uses pTM for the whole ipTM and pTM term.</p>",
+     "panel": {
+      "type": "ranking",
+      "job": "ns3_atp"
+     },
+     "questions": [
+      {
+       "ask": "<p>What ranking score does the formula give for the top model (three decimals)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top.formula",
+       "answer": 0.9,
+       "tol": 0.002,
+       "hint": "Read the line under the calculator."
+      },
+      {
+       "ask": "<p>What ranking score does AF3 list for the top model in the table (four decimals)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top.ranking_score_full",
+       "answer": 0.9038,
+       "tol": 0.0005,
+       "hint": "The first row of the ranking_score column."
+      },
+      {
+       "ask": "<p>Why are the two numbers a little different?</p>",
+       "type": "choice",
+       "options": [
+        "The summary file rounds ipTM, pTM and fraction_disordered to two decimals",
+        "AF3 uses a different formula",
+        "The top model has a clash"
+       ],
+       "answer": "The summary file rounds ipTM, pTM and fraction_disordered to two decimals",
+       "hint": "Look at how many decimals the inputs to the calculator have."
+      },
+      {
+       "ask": "<p>Switch the Run menu to <b>Protein alone</b>. ipTM is null there. What does the calculator give for its top model (three decimals)?</p>",
+       "type": "number",
+       "fact": "ns3_apo.top.formula",
+       "answer": 0.795,
+       "tol": 0.002,
+       "hint": "Read the line under the calculator after you switch runs.",
+       "why": "With one chain AF3 replaces 0.8 x ipTM + 0.2 x pTM with pTM. Treating ipTM as zero would give about 0.17, far from the 0.7926 AF3 lists."
+      },
+      {
+       "ask": "<p>How many of the 25 models have has_clash set?</p>",
+       "type": "number",
+       "fact": "ns3_atp.n_has_clash",
+       "answer": 0,
+       "tol": 0,
+       "hint": "Sort by has_clash.",
+       "why": "has_clash only flags severe overlap inside or between protein (or RNA and DNA) chains. It does not check the ATP, so zero tells you no chain crossed that threshold, not that every contact is good."
+      }
+     ],
+     "checks": [
+      {
+       "type": "event",
+       "name": "job",
+       "with": "ns3_apo",
+       "say": "Switch to the protein alone"
+      }
+     ]
+    },
+    {
+     "id": "spread",
+     "title": "How different are the models",
+     "prompt": "<p>Sort by <b>CA RMSD to top</b>. This is the C-alpha RMSD of each model after superposing the whole protein on the top model. Then sort by <b>helicase RMSD to top</b>, the same thing using only residues 180 to 619.</p>",
+     "hints": [
+      "Clicking a heading twice reverses the order."
+     ],
+     "explain": "<p>The helicase is the same in every model (well under 1 Å), but the whole protein differs by many Å. The difference is where the protease sits. The scores barely notice: every model has nearly the same ipTM and ranking score. This is the pale off diagonal block of the PAE map from lesson 7, seen as real structures.</p>",
+     "panel": {
+      "type": "ranking",
+      "job": "ns3_atp"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "sort",
+       "with": "ca_rmsd_to_top",
+       "say": "Sort by CA RMSD to top"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>What is the largest CA RMSD to the top model (Å)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.max_ca_rmsd_to_top",
+       "answer": 16.75,
+       "tol": 0.05,
+       "hint": "Sort the column and read the first row."
+      },
+      {
+       "ask": "<p>What is the largest helicase RMSD to the top model (Å)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.max_hel_rmsd_to_top",
+       "answer": 0.37,
+       "tol": 0.02,
+       "hint": "Sort the helicase column."
+      },
+      {
+       "ask": "<p>So what changes between the 25 models?</p>",
+       "type": "choice",
+       "options": [
+        "The protease moves relative to the helicase",
+        "The helicase refolds",
+        "Nothing, they are all the same"
+       ],
+       "answer": "The protease moves relative to the helicase",
+       "hint": "One RMSD is large and one is tiny. Which domains does each one include?"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "atp",
+   "title": "Is the ATP in the right place",
+   "summary": "Contacts, contact probabilities, ligand pLDDT and the 25 ATP poses.",
+   "intro": "<p>A ligand can get a decent ipTM and still sit in the wrong pocket. So we check the pose against what we know about the protein. ATP should sit in the helicase next to the Walker A lysine and the DEAH box.</p>\n<p>The panel shows the residues within 4 Å of the ATP, AF3's own contact probabilities (<code>contact_probs</code> in confidences.json, the chance that two tokens are within 8 Å, measured between one representative atom per token: CB for most residues, CA for glycine, and the atom itself for each ATP token), and the pLDDT of every ATP atom. For each residue the panel lists the highest contact probability over the 31 ATP atoms. That is not the chance that some ATP atom touches the residue, and it follows a different rule from the 4 Å any atom list, so the two lists need not match. Ligand pLDDT is measured only against the protein around it, not against the other ligand atoms.</p>\n<p>The checkbox overlays the ATP from all 25 models after superposing their helicase domains on the top model. (We use the helicase because the protease moves from model to model, see lesson 9.) If the ATPs pile up in one place, AF3 is consistent about the site.</p>",
+   "exercises": [
+    {
+     "id": "contacts",
+     "title": "Which residues are near the ATP",
+     "prompt": "<p>Read the contact list for the top model.</p>",
+     "hints": [
+      "The contact residues are drawn as sticks."
+     ],
+     "explain": "<p>If the Walker A lysine touches the phosphates, the pose agrees with how this family binds ATP.</p>",
+     "panel": {
+      "type": "ligand",
+      "sample": "top"
+     },
+     "questions": [
+      {
+       "ask": "<p>Is the Walker A lysine you found in lesson 1 within 4 Å of the ATP?</p>",
+       "type": "choice",
+       "options": [
+        "Yes",
+        "No"
+       ],
+       "fact": [
+        "seq.walkerA_K",
+        "ns3_atp.top.atp_contacts"
+       ],
+       "derive": "in_list",
+       "answer": "Yes",
+       "hint": "Look for K and the number from lesson 1 in the contact list."
+      },
+      {
+       "ask": "<p>What is the mean pLDDT of the ATP atoms?</p>",
+       "type": "number",
+       "fact": "ns3_atp.top.lig_mean_plddt",
+       "answer": 80.7,
+       "tol": 0.5,
+       "hint": "It is in the line under the contact lists."
+      }
+     ]
+    },
+    {
+     "id": "poses",
+     "title": "All 25 poses",
+     "prompt": "<p>Tick <b>Show ATP from all 25 models</b>. Rotate to see whether the poses overlap.</p>",
+     "hints": [
+      "Lesson 9 has a table with every model. The ATP shift column is the distance between ATP centers."
+     ],
+     "explain": "<p>The purple dots are the other 24 ATP poses. Counting them is easier in the ranking table, so go back to lesson 9 and sort by ATP shift.</p>",
+     "panel": {
+      "type": "ligand",
+      "sample": "top"
+     },
+     "checks": [
+      {
+       "type": "event",
+       "name": "ghosts",
+       "with": true,
+       "say": "Show the ATP from all 25 models"
+      }
+     ],
+     "questions": [
+      {
+       "ask": "<p>How many of the 25 models put the ATP center within 2 Å of the ATP in the top model?</p>",
+       "type": "number",
+       "fact": "ns3_atp.n_atp_within_2A",
+       "answer": 25,
+       "tol": 0,
+       "hint": "The ranking table in lesson 9 has an ATP shift column. Sort it."
+      },
+      {
+       "ask": "<p>What is the largest ATP shift among the 25 models (Å)?</p>",
+       "type": "number",
+       "fact": "ns3_atp.max_atp_centroid_shift",
+       "answer": 1.02,
+       "tol": 0.1,
+       "hint": "ATP shift column, sorted."
+      }
+     ]
+    },
+    {
+     "id": "nomsa",
+     "title": "A confident ligand on a bad fold",
+     "prompt": "<p>This is the top model of the protein with ATP and no MSA. Read its contacts and the ATP pLDDT, and tick the box to see all 25 poses.</p>",
+     "hints": [
+      "Lesson 8 has the summary file for every run."
+     ],
+     "explain": "<p>Without the MSA, AF3 is far less confident about the fold (pTM about 0.35, most residues orange). That is low confidence, not proof that the protein would unfold. This run is an MSA ablation. AF3 still carries what it learned about proteins like NS3 during training. It still parks the ATP on the GxGKT stretch and reports a high ipTM. One metric alone can mislead. Read them together.</p>",
+     "panel": {
+      "type": "ligand",
+      "job": "ns3_atp_nomsa",
+      "sample": "top"
+     },
+     "questions": [
+      {
+       "ask": "<p>What is ipTM for this model? (It is in the ranking table of lesson 9, or the summary of lesson 8 with the Run menu set to no MSA.)</p>",
+       "type": "number",
+       "fact": "ns3_atp_nomsa.top.iptm",
+       "answer": 0.83,
+       "tol": 0.005,
+       "hint": "Two decimals."
+      },
+      {
+       "ask": "<p>What is pTM for this model?</p>",
+       "type": "number",
+       "fact": "ns3_atp_nomsa.top.ptm",
+       "answer": 0.35,
+       "tol": 0.005,
+       "hint": "Two decimals."
+      },
+      {
+       "ask": "<p>What is the mean pLDDT of the ATP atoms here?</p>",
+       "type": "number",
+       "fact": "ns3_atp_nomsa.top.lig_mean_plddt",
+       "answer": 40.7,
+       "tol": 0.5,
+       "hint": "The line under the contact lists."
+      },
+      {
+       "ask": "<p>Would you trust this ATP pose?</p>",
+       "type": "choice",
+       "options": [
+        "No. ipTM is high, but the fold and the ATP pLDDT are poor",
+        "Yes, because ipTM is above 0.8"
+       ],
+       "answer": "No. ipTM is high, but the fold and the ATP pLDDT are poor",
+       "hint": "Read pTM and the ligand pLDDT together with ipTM."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "verdict",
+   "title": "Putting it together",
+   "summary": "Decide what you trust in this prediction, and what you would test.",
+   "intro": "<p>No single number tells you whether a prediction is right. We read them together. pLDDT says which parts are placed well locally. PAE says which parts are placed well relative to each other. pTM and ipTM summarize the fold and the interfaces. The ranking score only sorts. Agreement across seeds adds confidence, and agreement with what you know about the protein (here the ATP motifs) adds more.</p>\n<p>Finally, structures of flavivirus NS3 were in the PDB years before AF3's training cutoff (September 2021), so AF3 has very likely seen close relatives of this protein. A confident model of a well studied family is expected. The harder and more useful cases are proteins with few relatives, which is what the no MSA run imitates.</p>",
+   "exercises": [
+    {
+     "id": "trust",
+     "title": "What do you trust",
+     "prompt": "<p>Use everything from the earlier lessons. The panel shows the top model colored by domain.</p>",
+     "hints": [
+      "Each question points back to an earlier lesson."
+     ],
+     "explain": "<p>More seeds and different colors only re-read the prediction. A mutant tests it.</p>",
+     "panel": {
+      "type": "structure",
+      "job": "ns3_atp",
+      "sample": "top",
+      "mode": "domain"
+     },
+     "questions": [
+      {
+       "ask": "<p>Is the overall fold probably right (pTM above 0.5)?</p>",
+       "type": "choice",
+       "options": [
+        "Yes, above 0.5",
+        "No, 0.5 or below"
+       ],
+       "fact": "ns3_atp.top.ptm",
+       "derive": "ptm_fold",
+       "answer": "Yes, above 0.5",
+       "hint": "pTM is in lesson 8."
+      },
+      {
+       "ask": "<p>Do you trust where the protease sits on the helicase?</p>",
+       "type": "choice",
+       "options": [
+        "Confident, under 5 A",
+        "Fairly confident, 5 to 10 A",
+        "Not confident, 10 A or more"
+       ],
+       "fact": "ns3_atp.pae.prot_to_hel",
+       "derive": "pae_confident",
+       "answer": "Not confident, 10 A or more",
+       "hint": "Lesson 7, the off diagonal PAE block."
+      },
+      {
+       "ask": "<p>Did AF3 set <code>has_clash</code> for any of the 25 models?</p>",
+       "type": "choice",
+       "options": [
+        "Yes",
+        "No"
+       ],
+       "fact": "ns3_atp.n_has_clash",
+       "derive": "clash",
+       "answer": "No",
+       "hint": "Lesson 9.",
+       "why": "No model crossed AF3's clash threshold. That flag only looks for severe overlap in protein, RNA and DNA chains and ignores ligands, so it does not certify every contact."
+      },
+      {
+       "ask": "<p>Which experiment would test the ATP site most directly?</p>",
+       "type": "choice",
+       "options": [
+        "Mutate the Walker A lysine and measure ATPase activity",
+        "Run AF3 again with more seeds",
+        "Color the model by B-factor"
+       ],
+       "answer": "Mutate the Walker A lysine and measure ATPase activity",
+       "hint": "A prediction is a hypothesis. Which option tests it at the bench?"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

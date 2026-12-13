@@ -1,0 +1,59 @@
+/* Fold Lab: the task beside a panel of AlphaFold3 results. Brand colors only for the page itself.
+   The pLDDT colors are the four the AlphaFold database uses, kept so pictures match other tools. */
+.page.wide { max-width: 1800px; }
+.fold-work { grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); }
+@media (max-width: 1100px) { .fold-work { grid-template-columns: minmax(0, 1fr); } }
+.desk-side { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.checks-wrap { display: grid; gap: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.files-table td:first-child { white-space: nowrap; }
+.dl { font-weight: 600; }
+
+.panel-card { gap: 10px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.bar select, .panel-card select { font: inherit; font-size: 0.86rem; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-width: 100%; }
+.seg { display: inline-flex; gap: 0; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 8px 0 0 8px; }
+.seg .btn:last-child { border-radius: 0 8px 8px 0; }
+.btn.on { background: var(--csu-green); color: #fff; }
+.viewer { position: relative; width: 100%; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 1300px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.legend .key { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0003; }
+.plot { width: 100%; height: auto; display: block; }
+.plot .ax { font: 11px var(--font-body); fill: #000; }
+.readout { min-height: 1.4em; }
+.pae-wrap { position: relative; width: 100%; aspect-ratio: 1; max-width: 600px; }
+.pae-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; border: 1px solid var(--line); }
+.pae-wrap canvas.pae-over { cursor: crosshair; border-color: transparent; }
+.pae-scale { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; max-width: 600px; }
+.pae-scale i { flex: 1; height: 10px; background: linear-gradient(90deg, #1E4D2B, #ffffff); border: 1px solid var(--line); }
+.seq { font-size: 0.86rem; line-height: 1.7; display: grid; gap: 2px; overflow-x: auto; }
+.seq-row { display: flex; gap: 10px; white-space: nowrap; }
+.seq-n { width: 3.2em; text-align: right; color: var(--muted); }
+.seq-b span.protease { background: #10545622; }
+.seq-b span.helicase { background: #C8C37244; }
+.seq-b span.hit { background: var(--csu-green); color: #fff; }
+.json-edit { width: 100%; font: 0.8rem/1.5 var(--font-mono); padding: 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; min-height: 18em; }
+.ok-line { color: var(--ok); font-weight: 600; }
+.bars { display: grid; gap: 4px; }
+.hbar { display: grid; grid-template-columns: minmax(10em, 22em) minmax(0, 1fr) 5.5em; gap: 8px; align-items: center; font-size: 0.86rem; }
+.hbar i { display: block; height: 14px; background: var(--slate); border-radius: 3px; min-width: 2px; }
+.code.log { max-height: 340px; overflow: auto; white-space: pre-wrap; }
+.code.tree { white-space: pre; }
+.msa-rows { max-height: 260px; overflow: auto; white-space: pre; font-size: 0.72rem; }
+#file-view { max-height: 360px; overflow: auto; white-space: pre-wrap; }
+.fields td:first-child { white-space: nowrap; }
+.mat { border-collapse: collapse; font-size: 0.8rem; }
+.mat th, .mat td { border: 1px solid var(--line); padding: 2px 8px; text-align: right; }
+.table-scroll { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+.rank th { position: sticky; top: 0; background: #fff; }
+.rank .top-row td { background: var(--tan); color: var(--csu-green); font-weight: 600; }
+.calc { background: #fff; }
+.q-input.sm { width: 6.5em; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+.foot .terms { font-size: 0.8rem; }
