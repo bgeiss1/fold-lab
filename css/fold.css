@@ -28,7 +28,7 @@
 .readout { min-height: 1.4em; }
 .pae-wrap { position: relative; width: 100%; aspect-ratio: 1; max-width: 600px; }
 .pae-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; border: 1px solid var(--line); }
-.pae-wrap canvas.pae-over { cursor: crosshair; border-color: transparent; touch-action: none; }
+.pae-wrap canvas.pae-over { cursor: pointer; border-color: transparent; }
 .pae-scale { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; max-width: 600px; }
 .pae-scale i { flex: 1; height: 10px; background: linear-gradient(90deg, #1E4D2B, #ffffff); border: 1px solid var(--line); }
 .seq { font-size: 0.86rem; line-height: 1.7; display: grid; gap: 2px; overflow-x: auto; }

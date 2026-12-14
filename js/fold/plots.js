@@ -51,7 +51,7 @@ export function paeMap(el, pae, n, labels, { onHover, onBox, nProtein = n } = {}
   el.innerHTML = `<div class="pae-wrap"><canvas class="pae" width="${n}" height="${n}" aria-label="Predicted aligned error map"></canvas><canvas class="pae-over" width="600" height="600"></canvas></div>
     <div class="pae-scale"><span>0 A</span><i></i><span>30 A</span></div>
     <p class="readout small mono">Move the mouse over the map to read one value.</p>
-    <p class="boxout small mono" aria-live="polite">Drag on the map (or click two corners) to draw a box and read its mean PAE. Edges snap to the dashed lines; hold Alt to turn that off. You can also type the box below.</p>
+    <p class="boxout small mono" aria-live="polite">Click a block on the map to select it and read its mean PAE. You can also type the rows and columns below.</p>
     <form class="pae-form bar small"><label>Rows (aligned on) <input class="q-input sm" name="i0" inputmode="numeric" aria-label="First row"> to <input class="q-input sm" name="i1" inputmode="numeric" aria-label="Last row"></label>
       <label>Columns (error in) <input class="q-input sm" name="j0" inputmode="numeric" aria-label="First column"> to <input class="q-input sm" name="j1" inputmode="numeric" aria-label="Last column"></label>
       <button type="submit" class="btn small">Draw box</button><button type="button" class="btn small ghost" data-clear>Clear box</button></form>
@@ -77,7 +77,7 @@ export function paeMap(el, pae, n, labels, { onHover, onBox, nProtein = n } = {}
     const r = over.getBoundingClientRect();
     return [Math.min(n - 1, Math.max(0, Math.floor((ev.clientY - r.top) / r.height * n))), Math.min(n - 1, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * n)))];
   };
-  let start = null, box = null;
+  let box = null;
   const drawBox = (a, b) => {
     guides();
     const [i0, i1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])], [j0, j1] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])];
@@ -98,55 +98,38 @@ export function paeMap(el, pae, n, labels, { onHover, onBox, nProtein = n } = {}
   });
   form.querySelector('[data-clear]').addEventListener('click', () => {
     box = null; guides(); form.reset();
-    boxOut.textContent = 'Drag on the map (or click two corners) to draw a box and read its mean PAE. Edges snap to the dashed lines; hold Alt to turn that off. You can also type the box below.';
+    boxOut.textContent = 'Click a block on the map to select it and read its mean PAE. You can also type the rows and columns below.';
   });
-  // Box drawing. Pointer events cover mouse, trackpad, touch and pen. Edges snap to the dashed
-  // domain lines (and the ATP line) when the pointer is within 14 screen pixels of one; hold Alt
-  // (Option) to turn snapping off. Drag from corner to corner, or click one corner and then the other.
-  const edges = [0, n, ...(nProtein < n ? [nProtein] : []), ...DOMAINS.flatMap(d => [d.from - 1, Math.min(nProtein, d.to)])];
-  const edgeAt = (ev, axis) => {
-    const r = over.getBoundingClientRect();
-    const px = axis === 'y' ? ev.clientY - r.top : ev.clientX - r.left, size = axis === 'y' ? r.height : r.width;
-    const p = Math.min(n, Math.max(0, px / size * n));
-    if (!ev.altKey) {
-      const tol = 14 / size * n;
-      const near = edges.reduce((a, e) => (Math.abs(e - p) < Math.abs(a - p) ? e : a), Infinity);
-      if (Math.abs(near - p) <= tol) return near;
-    }
-    return Math.round(p);
-  };
-  const corner = ev => [edgeAt(ev, 'y'), edgeAt(ev, 'x')];
-  const boxFrom = (a, b) => {
-    let [i0, i1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])], [j0, j1] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])];
-    if (i1 === i0) i1 = Math.min(n, i0 + 1), i0 = i1 - 1;
-    if (j1 === j0) j1 = Math.min(n, j0 + 1), j0 = j1 - 1;
-    drawBox([i0, j0], [i1 - 1, j1 - 1]);
-  };
-  const mark = c => { o.fillStyle = '#D9782D'; o.beginPath(); o.arc(c[1] * S, c[0] * S, 5, 0, 2 * Math.PI); o.fill(); };
-  let anchor = null, downAt = null, moved = false;
-  over.addEventListener('pointerdown', ev => {
-    ev.preventDefault();
-    over.setPointerCapture(ev.pointerId);
-    downAt = [ev.clientX, ev.clientY]; moved = false;
-    if (!anchor) start = corner(ev);
+  // Click a block to select it. The axes are cut into regions (each domain, the linkers between
+  // them and the ATP tokens), and a click selects the block where its row region meets its column
+  // region. Hovering outlines the block that a click would select.
+  const regions = [];
+  let at = 0;
+  for (const d of DOMAINS) {
+    const from = d.from - 1, to = Math.min(nProtein, d.to);
+    if (from > at) regions.push({ name: 'Linker', from: at, to: from });
+    if (to > from) regions.push({ name: d.name, from, to });
+    at = Math.max(at, to);
+  }
+  if (nProtein > at) regions.push({ name: 'Linker', from: at, to: nProtein });
+  if (n > nProtein) regions.push({ name: 'ATP', from: nProtein, to: n });
+  const regionOf = k => regions.find(r => k >= r.from && k < r.to) || regions[regions.length - 1];
+  const redraw = () => (box ? drawBox([box.rows[0] - 1, box.cols[0] - 1], [box.rows[1] - 1, box.cols[1] - 1]) : guides());
+  over.addEventListener('click', ev => {
+    const [i, j] = cell(ev), ri = regionOf(i), rj = regionOf(j);
+    drawBox([ri.from, rj.from], [ri.to - 1, rj.to - 1]);
+    boxOut.textContent = `Block: rows ${ri.name} (${ri.from + 1} to ${ri.to}), columns ${rj.name} (${rj.from + 1} to ${rj.to}). Mean PAE ${box.mean.toFixed(1)} A.`;
   });
-  over.addEventListener('pointerup', ev => {
-    if (!downAt) return;
-    downAt = null;
-    if (moved) { boxFrom(start || anchor, corner(ev)); start = null; anchor = null; return; }
-    if (!anchor) { anchor = start; start = null; guides(); mark(anchor); boxOut.textContent = 'First corner set. Click the opposite corner (Esc to cancel).'; return; }
-    boxFrom(anchor, corner(ev)); anchor = null; start = null;
-  });
-  over.addEventListener('pointercancel', () => { downAt = null; start = null; });
-  window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && anchor && el.isConnected) { anchor = null; box ? drawBox([box.rows[0] - 1, box.cols[0] - 1], [box.rows[1] - 1, box.cols[1] - 1]) : guides(); } });
-  over.addEventListener('pointermove', ev => {
-    if (downAt && Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 4) moved = true;
-    if (downAt && moved && start) { boxFrom(start, corner(ev)); return; }
-    if (anchor) { boxFrom(anchor, corner(ev)); mark(anchor); return; }
-    const [i, j] = cell(ev);
-    out.textContent = `Aligned on ${labels[i]}, error in ${labels[j]}: ${pae[i * n + j].toFixed(1)} A`;
+  over.addEventListener('mousemove', ev => {
+    const [i, j] = cell(ev), ri = regionOf(i), rj = regionOf(j);
+    redraw();
+    o.strokeStyle = '#D9782D'; o.lineWidth = 1.5; o.setLineDash([2, 2]);
+    o.strokeRect(rj.from * S, ri.from * S, (rj.to - rj.from) * S, (ri.to - ri.from) * S);
+    o.setLineDash([]);
+    out.textContent = `Aligned on ${labels[i]}, error in ${labels[j]}: ${pae[i * n + j].toFixed(1)} A. Click to select the ${ri.name} x ${rj.name} block.`;
     onHover?.(i, j);
   });
+  over.addEventListener('mouseleave', redraw);
   over.addEventListener('mouseleave', () => onHover?.(null, null));
   return { box: () => box, select(i0, i1, j0, j1) { drawBox([i0 - 1, j0 - 1], [i1 - 1, j1 - 1]); } };
 }

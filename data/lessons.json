@@ -560,11 +560,11 @@
     {
      "id": "domains",
      "title": "Inside each domain",
-     "prompt": "<p>Drag a box over the protease block on the diagonal (residues 1 to 170 on both axes). The dashed lines mark the domain edges. The readout gives the mean PAE of the box. You can also type the rows and columns in the boxes under the map.</p>",
+     "prompt": "<p>Click the protease block on the diagonal (residues 1 to 170 on both axes). The dashed lines mark the domain edges, and the block under the mouse is outlined before you click. The readout gives the mean PAE of the block. You can also type the rows and columns in the boxes under the map.</p>",
      "hints": [
-      "Start the drag at the top left corner of the map and stop at the first dashed lines."
+      "It is the square in the top left corner of the map, above and left of the first dashed lines."
      ],
-     "explain": "<p>Drag from the top left corner to where the dashed lines at residue 170 cross, or type rows 1 to 170 and columns 1 to 170. The 5 and 10 Å cut points in the answer are a rule of thumb for this course, not cutoffs from AF3.</p>",
+     "explain": "<p>Click the top left square, or type rows 1 to 170 and columns 1 to 170. The 5 and 10 Å cut points in the answer are a rule of thumb for this course, not cutoffs from AF3.</p>",
      "panel": {
       "type": "pae",
       "job": "ns3_atp",
@@ -574,7 +574,7 @@
       {
        "type": "event",
        "name": "box",
-       "say": "Draw a box on the PAE map"
+       "say": "Select a block on the PAE map"
       }
      ],
      "questions": [
@@ -604,7 +604,7 @@
     {
      "id": "between",
      "title": "Between the domains",
-     "prompt": "<p>Now box the block where the rows are the protease (1 to 170) and the columns are the helicase (180 to 619). This is the error in the helicase when you align on the protease.</p>",
+     "prompt": "<p>Now click the block where the rows are the protease (1 to 170) and the columns are the helicase (180 to 619). This is the error in the helicase when you align on the protease.</p>",
      "hints": [
       "The rows are the first 170 residues, the columns start after the second dashed line."
      ],
@@ -618,7 +618,7 @@
       {
        "type": "event",
        "name": "box",
-       "say": "Draw a box on the PAE map"
+       "say": "Select a block on the PAE map"
       }
      ],
      "questions": [
