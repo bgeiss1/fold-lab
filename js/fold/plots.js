@@ -47,67 +47,85 @@ export function paeColor(v) {
   return [lerp(0x1E, 0xff, t), lerp(0x4D, 0xff, t), lerp(0x2B, 0xff, t)];
 }
 
+// The map is cut into blocks along the dashed lines: protease, linker, helicase and (with a ligand)
+// the ATP atoms, on both axes. Students click a block instead of drawing a box. The arrow keys
+// move between blocks and Enter picks one, for keyboard users.
+export function paeBlocks(n, nProtein = n) {
+  const seg = [];
+  let at = 1;
+  for (const d of DOMAINS) {
+    const to = Math.min(nProtein, d.to);
+    if (d.from > at) seg.push({ name: 'Linker', from: at, to: d.from - 1 });
+    if (to >= d.from) seg.push({ name: d.name, from: d.from, to });
+    at = to + 1;
+  }
+  if (at <= nProtein) seg.push({ name: 'Linker', from: at, to: nProtein });
+  if (nProtein < n) seg.push({ name: 'ATP', from: nProtein + 1, to: n });
+  return seg;
+}
+
 export function paeMap(el, pae, n, labels, { onHover, onBox, nProtein = n } = {}) {
-  el.innerHTML = `<div class="pae-wrap"><canvas class="pae" width="${n}" height="${n}" aria-label="Predicted aligned error map"></canvas><canvas class="pae-over" width="600" height="600"></canvas></div>
+  const seg = paeBlocks(n, nProtein);
+  el.innerHTML = `<div class="pae-wrap"><canvas class="pae" width="${n}" height="${n}" aria-hidden="true"></canvas><canvas class="pae-over" width="600" height="600" tabindex="0" role="application" aria-label="Predicted aligned error map. Arrow keys move between blocks, Enter picks one."></canvas></div>
     <div class="pae-scale"><span>0 A</span><i></i><span>30 A</span></div>
     <p class="readout small mono">Move the mouse over the map to read one value.</p>
-    <p class="boxout small mono" aria-live="polite">Drag on the map to draw a box and read its mean PAE, or type the box below.</p>
-    <form class="pae-form bar small"><label>Rows (aligned on) <input class="q-input sm" name="i0" inputmode="numeric" aria-label="First row"> to <input class="q-input sm" name="i1" inputmode="numeric" aria-label="Last row"></label>
-      <label>Columns (error in) <input class="q-input sm" name="j0" inputmode="numeric" aria-label="First column"> to <input class="q-input sm" name="j1" inputmode="numeric" aria-label="Last column"></label>
-      <button type="submit" class="btn small">Draw box</button><button type="button" class="btn small ghost" data-clear>Clear box</button></form>
-    <p class="small muted">Rows and columns are token numbers: 1 to ${nProtein} are residues${nProtein < n ? `, ${nProtein + 1} to ${n} are the ATP atoms` : ''}.</p>`;
+    <p class="boxout small mono" aria-live="polite">Click a block of the map (the dashed lines are its edges) to read its mean PAE.</p>
+    <p class="small muted">Blocks: ${seg.map(b => `${b.name} ${b.from} to ${b.to}`).join(', ')}${nProtein < n ? ' (the ATP rows and columns are its atoms)' : ''}.</p>`;
   const c = el.querySelector('canvas.pae'), ctx = c.getContext('2d');
   const img = ctx.createImageData(n, n);
   for (let i = 0; i < n * n; i++) { const [r, g, b] = paeColor(pae[i]); img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255; }
   ctx.putImageData(img, 0, 0);
   const over = el.querySelector('canvas.pae-over'), o = over.getContext('2d'), S = 600 / n;
-  const guides = () => {
+  const rect = (r, k, style, w) => { o.strokeStyle = style; o.lineWidth = w; o.strokeRect((seg[k].from - 1) * S, (seg[r].from - 1) * S, (seg[k].to - seg[k].from + 1) * S, (seg[r].to - seg[r].from + 1) * S); };
+  let box = null, picked = null, hover = null;
+  const draw = () => {
     o.clearRect(0, 0, 600, 600);
     o.strokeStyle = '#000'; o.lineWidth = 1; o.setLineDash([4, 3]);
-    for (const d of DOMAINS) for (const e of [d.from - 1, Math.min(nProtein, d.to)]) {
-      o.beginPath(); o.moveTo(e * S, 0); o.lineTo(e * S, 600); o.stroke();
-      o.beginPath(); o.moveTo(0, e * S); o.lineTo(600, e * S); o.stroke();
+    for (const b of seg.slice(1)) {
+      const e = b.from - 1;
+      if (b.name === 'ATP') { o.setLineDash([]); o.strokeStyle = '#7E5475'; o.lineWidth = 2; }
+      o.beginPath(); o.moveTo(e * S, 0); o.lineTo(e * S, 600); o.moveTo(0, e * S); o.lineTo(600, e * S); o.stroke();
     }
-    if (nProtein < n) { o.setLineDash([]); o.strokeStyle = '#7E5475'; o.lineWidth = 2; o.beginPath(); o.moveTo(nProtein * S, 0); o.lineTo(nProtein * S, 600); o.moveTo(0, nProtein * S); o.lineTo(600, nProtein * S); o.stroke(); }
     o.setLineDash([]);
+    if (hover && !(picked && hover[0] === picked[0] && hover[1] === picked[1])) { o.fillStyle = 'rgba(217,120,45,0.18)'; o.fillRect((seg[hover[1]].from - 1) * S, (seg[hover[0]].from - 1) * S, (seg[hover[1]].to - seg[hover[1]].from + 1) * S, (seg[hover[0]].to - seg[hover[0]].from + 1) * S); rect(hover[0], hover[1], '#D9782D', 1.5); }
+    if (picked) rect(picked[0], picked[1], '#D9782D', 3);
   };
-  guides();
-  const out = el.querySelector('.readout'), boxOut = el.querySelector('.boxout'), form = el.querySelector('.pae-form');
+  const segOf = t => seg.findIndex(b => t + 1 >= b.from && t + 1 <= b.to);
+  const pick = (r, k) => {
+    picked = [r, k];
+    const R = seg[r], K = seg[k];
+    let sum = 0;
+    for (let i = R.from - 1; i < R.to; i++) for (let j = K.from - 1; j < K.to; j++) sum += pae[i * n + j];
+    const mean = sum / ((R.to - R.from + 1) * (K.to - K.from + 1));
+    box = { rows: [R.from, R.to], cols: [K.from, K.to], rowBlock: R.name, colBlock: K.name, mean };
+    el.querySelector('.boxout').textContent = `Block: aligned on ${R.name} (${labels[R.from - 1]} to ${labels[R.to - 1]}), error in ${K.name} (${labels[K.from - 1]} to ${labels[K.to - 1]}). Mean PAE ${mean.toFixed(1)} A.`;
+    draw();
+    onBox?.(box);
+  };
+  draw();
+  const out = el.querySelector('.readout');
   const cell = ev => {
     const r = over.getBoundingClientRect();
     return [Math.min(n - 1, Math.max(0, Math.floor((ev.clientY - r.top) / r.height * n))), Math.min(n - 1, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * n)))];
   };
-  let start = null, box = null;
-  const drawBox = (a, b) => {
-    guides();
-    const [i0, i1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])], [j0, j1] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])];
-    o.strokeStyle = '#D9782D'; o.lineWidth = 2.5; o.strokeRect(j0 * S, i0 * S, (j1 - j0 + 1) * S, (i1 - i0 + 1) * S);
-    let sum = 0;
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) sum += pae[i * n + j];
-    const mean = sum / ((i1 - i0 + 1) * (j1 - j0 + 1));
-    box = { rows: [i0 + 1, i1 + 1], cols: [j0 + 1, j1 + 1], mean };
-    boxOut.textContent = `Box: aligned on ${labels[i0]} to ${labels[i1]}, error of ${labels[j0]} to ${labels[j1]}. Mean PAE ${mean.toFixed(1)} A.`;
-    form.i0.value = i0 + 1; form.i1.value = i1 + 1; form.j0.value = j0 + 1; form.j1.value = j1 + 1;
-    onBox?.(box);
-  };
-  form.addEventListener('submit', ev => {
-    ev.preventDefault();
-    const v = ['i0', 'i1', 'j0', 'j1'].map(k => Math.round(Number(form[k].value)));
-    if (v.some(x => !Number.isFinite(x) || x < 1 || x > n)) { boxOut.textContent = `Give four token numbers from 1 to ${n}.`; return; }
-    drawBox([v[0] - 1, v[2] - 1], [v[1] - 1, v[3] - 1]);
-  });
-  form.querySelector('[data-clear]').addEventListener('click', () => {
-    box = null; guides(); form.reset();
-    boxOut.textContent = 'Drag on the map to draw a box and read its mean PAE, or type the box below.';
-  });
-  const up = ev => { window.removeEventListener('mouseup', up); if (start) { const e = cell(ev); if (e[0] !== start[0] || e[1] !== start[1]) drawBox(start, e); start = null; } };
-  over.addEventListener('mousedown', ev => { start = cell(ev); ev.preventDefault(); window.addEventListener('mouseup', up); });
-  over.addEventListener('mousemove', ev => {
+  over.addEventListener('pointermove', ev => {
     const [i, j] = cell(ev);
-    if (start) { drawBox(start, [i, j]); return; }
-    out.textContent = `Aligned on ${labels[i]}, error in ${labels[j]}: ${pae[i * n + j].toFixed(1)} A`;
+    out.textContent = `Aligned on ${labels[i]}, error in ${labels[j]}: ${pae[i * n + j].toFixed(1)} A (block ${seg[segOf(i)].name} x ${seg[segOf(j)].name})`;
+    const h = [segOf(i), segOf(j)];
+    if (!hover || h[0] !== hover[0] || h[1] !== hover[1]) { hover = h; draw(); }
     onHover?.(i, j);
   });
-  over.addEventListener('mouseleave', () => onHover?.(null, null));
-  return { box: () => box, select(i0, i1, j0, j1) { drawBox([i0 - 1, j0 - 1], [i1 - 1, j1 - 1]); } };
+  over.addEventListener('pointerleave', () => { hover = null; draw(); onHover?.(null, null); });
+  over.addEventListener('click', ev => { const [i, j] = cell(ev); pick(segOf(i), segOf(j)); });
+  over.addEventListener('keydown', ev => {
+    const cur = hover || picked || [0, 0], m = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[ev.key];
+    if (m) { ev.preventDefault(); hover = [Math.max(0, Math.min(seg.length - 1, cur[0] + m[0])), Math.max(0, Math.min(seg.length - 1, cur[1] + m[1]))]; draw(); out.textContent = `Block ${seg[hover[0]].name} x ${seg[hover[1]].name}. Press Enter to pick it.`; }
+    else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(...cur); }
+  });
+  return {
+    box: () => box,
+    blocks: seg,
+    // pick the block holding these token numbers (1 based), for the page tests
+    select(i, j) { pick(segOf(i - 1), segOf(j - 1)); }
+  };
 }

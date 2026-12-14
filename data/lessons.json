@@ -560,11 +560,11 @@
     {
      "id": "domains",
      "title": "Inside each domain",
-     "prompt": "<p>Drag a box over the protease block on the diagonal (residues 1 to 170 on both axes). The dashed lines mark the domain edges. The readout gives the mean PAE of the box. You can also type the rows and columns in the boxes under the map.</p>",
+     "prompt": "<p>Click the protease block on the diagonal (residues 1 to 170 on both axes). The dashed lines cut the map into blocks, and a block lights up as the mouse moves over it. The readout gives the mean PAE of the block you click.</p>",
      "hints": [
-      "Start the drag at the top left corner of the map and stop at the first dashed lines."
+      "The protease block is the square in the top left corner."
      ],
-     "explain": "<p>Drag from the top left corner to where the dashed lines at residue 170 cross, or type rows 1 to 170 and columns 1 to 170. The 5 and 10 Å cut points in the answer are a rule of thumb for this course, not cutoffs from AF3.</p>",
+     "explain": "<p>The protease block is the top left square, rows 1 to 170 and columns 1 to 170. The 5 and 10 Å cut points in the answer are a rule of thumb for this course, not cutoffs from AF3.</p>",
      "panel": {
       "type": "pae",
       "job": "ns3_atp",
@@ -574,7 +574,7 @@
       {
        "type": "event",
        "name": "box",
-       "say": "Draw a box on the PAE map"
+       "say": "Click a block of the PAE map"
       }
      ],
      "questions": [
@@ -584,7 +584,7 @@
        "fact": "ns3_atp.pae.protease",
        "answer": 7.6,
        "tol": 0.6,
-       "hint": "Your box does not need to be perfect. Within 0.6 Å counts."
+       "hint": "Click the top left block and read the line under the map."
       },
       {
        "ask": "<p>How confident is AF3 about the protease on its own?</p>",
@@ -604,9 +604,9 @@
     {
      "id": "between",
      "title": "Between the domains",
-     "prompt": "<p>Now box the block where the rows are the protease (1 to 170) and the columns are the helicase (180 to 619). This is the error in the helicase when you align on the protease.</p>",
+     "prompt": "<p>Now click the block where the rows are the protease (1 to 170) and the columns are the helicase (180 to 619). This is the error in the helicase when you align on the protease.</p>",
      "hints": [
-      "The rows are the first 170 residues, the columns start after the second dashed line."
+      "It is in the top row of blocks, at the right, past the thin linker strip."
      ],
      "explain": "<p>The block is above the diagonal, to the right of the protease square. It is pale. AF3 is sure of each domain on its own but not of how they sit together. That fits NS3, whose protease can take different positions on the helicase in crystal structures. Lesson 9 shows the same thing from another angle.</p>",
      "panel": {
@@ -618,7 +618,7 @@
       {
        "type": "event",
        "name": "box",
-       "say": "Draw a box on the PAE map"
+       "say": "Click a block of the PAE map"
       }
      ],
      "questions": [
@@ -628,7 +628,7 @@
        "fact": "ns3_atp.pae.prot_to_hel",
        "answer": 27.3,
        "tol": 0.8,
-       "hint": "Top right block of the map. Within 0.8 Å counts."
+       "hint": "Top row, right hand block. Read the line under the map."
       },
       {
        "ask": "<p>So how confident is AF3 about where the protease sits on the helicase?</p>",
