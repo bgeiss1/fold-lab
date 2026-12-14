@@ -33,20 +33,18 @@ cat > "$DEST/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# The launcher remembers where the site was when the app was built, and says so plainly if
-# the folder has moved rather than failing silently.
+# macOS does not let a homemade app read folders on the Desktop (it fails with "Operation not
+# permitted" and no prompt). So the launcher never reads the site itself: if the server is already
+# up it opens the dashboard, and otherwise it asks Terminal, which can read the Desktop, to start it.
 cat > "$DEST/Contents/MacOS/Fold Lab Dashboard" <<LAUNCH
-#!/usr/bin/env bash
-site="$SITE"
-if [ ! -f "\$site/tools/open_dashboard.sh" ]; then
-  osascript -e 'display alert "Fold Lab Dashboard" message "The site folder has moved. Run bash tools/make_app.sh in the new folder to rebuild this app."'
-  exit 1
-fi
-exec bash "\$site/tools/open_dashboard.sh"
+#!/bin/bash
+url=http://localhost:8008/admin.html
+if /usr/bin/curl -s -o /dev/null "\$url"; then exec /usr/bin/open "\$url"; fi
+/usr/bin/open -a Terminal "$SITE/tools/open_dashboard.command" || osascript -e 'display alert "Fold Lab Dashboard" message "Could not start the server. Run bash tools/open_dashboard.sh in the fold-lab folder, or rebuild this app with bash tools/make_app.sh if the folder moved."'
 LAUNCH
 
 chmod +x "$DEST/Contents/MacOS/Fold Lab Dashboard"
-chmod +x "$SITE/tools/open_dashboard.sh"
+chmod +x "$SITE/tools/open_dashboard.sh" "$SITE/tools/open_dashboard.command"
 
 # Borrow the GROMACS app's icon if there is one, so the two look like a pair.
 for src in "$HOME/Desktop/GROMACS Dashboard.app/Contents/Resources"/*.icns; do
@@ -56,6 +54,7 @@ for src in "$HOME/Desktop/GROMACS Dashboard.app/Contents/Resources"/*.icns; do
   break
 done
 
+codesign --force --deep -s - "$DEST" >/dev/null 2>&1 || true
 touch "$DEST"
 echo "Built: $DEST"
 echo "It serves $SITE on port 8008 and opens the dashboard."
