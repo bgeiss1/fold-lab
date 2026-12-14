@@ -50,9 +50,9 @@
  "lessons": [
   {
    "id": "protein",
-   "title": "The protein we are folding",
-   "summary": "A flavivirus NS3: a protease and a helicase in one chain, and why we add ATP.",
-   "intro": "<p>Every prediction starts with a question. Ours is simple: what does this protein look like, and where does ATP sit on it?</p>\n<p>The sequence is 619 residues of a flavivirus NS3 protein. NS3 is two enzymes in one chain. The first part (about residues 1 to 170) is a serine protease that cuts the viral polyprotein. The rest (about 180 to 619) is a helicase that unwinds the viral RNA, and it burns ATP to do it. A short linker joins the two domains.</p>\n<p>Helicases like this one carry short sequence motifs that tell you where the ATP goes. The Walker A motif (GxGKT, where x is any residue) wraps around the phosphates, and its lysine grabs the beta and gamma phosphates. The DExH box (here DEAH) holds the magnesium and does the chemistry. We will use these motifs later to decide whether AlphaFold3 put the ATP in a believable place.</p>\n<p>In this lesson you only look at the sequence. Use the search box to find motifs. A dot means any residue, so <code>G.GKT</code> finds the Walker A motif.</p>",
+   "title": "A bit about NS3",
+   "summary": "A flavivirus NS3: a protease and helicase all in one chain.",
+   "intro": "<p>This exercise asks the question \"what does this protein look like, and where does ATP sit on it?\"</p>\n<p>The sequence is 619 residues of a flavivirus NS3 protein. NS3 is two enzymes in one protein. The first part (about residues 1 to 170) is a serine protease that cleaves the viral polyprotein. The rest (about 180 to 619) is a helicase that unwinds the viral RNA, and it hydrolyzes ATP to power RNA unwinding. A short linker region joins the two domains.</p>\n<p>Helicases like NS3 possess a short sequence motif called the Walker A motif (GxGKT, where x is any residue) that binds ATP, where the lysine grabs the beta and gamma phosphates to position the molecule for water mediated hydrolysis. The DExH box (here DEAH) holds the magnesium that performs the hydrolysis chemistry. We will use these motifs later to decide whether AlphaFold3 put the ATP in a believable place.</p>\n<p>In this lesson you only look at the sequence. Use the search box to find motifs. A dot means any residue, so <code>G.GKT</code> finds the Walker A motif.</p>",
    "exercises": [
     {
      "id": "length",
