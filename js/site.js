@@ -32,6 +32,12 @@ export function header(site, current = '') {
   }
   bar.innerHTML = `<div class="lessonbar-inner"><span class="label">Lessons</span><span class="tools">${site.lessons.map((l, i) =>
     `<a class="tool${l.id === current ? ' on' : ''}${done(l) ? ' done' : ''}" href="lesson.html?l=${esc(l.id)}" title="${esc(l.title)}"${l.id === current ? ' aria-current="page"' : ''}>${i + 1}</a>`).join('')}</span></div>`;
+  // The practice tools follow the lessons, by name. js/tools.js ticks the finished ones.
+  if (site.tools) {
+    bar.firstElementChild.insertAdjacentHTML('beforeend', `<span class="label">Tools</span><span class="tools">${site.tools.items.map(t =>
+      `<a class="tool${t.id === current ? ' on' : ''}" data-tool="${esc(t.id)}" href="tool.html?t=${esc(t.id)}" title="${esc(t.title)}"${t.id === current ? ' aria-current="page"' : ''}>${esc(t.name)}</a>`).join('')}</span>`);
+    import('./tools.js').then(m => m.tickBar(site)).catch(() => {});
+  }
   footer(site);
 }
 

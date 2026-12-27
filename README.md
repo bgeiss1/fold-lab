@@ -9,6 +9,10 @@ chain_ptm, chain_iptm, chain_pair_iptm, chain_pair_pae_min, ranking_score, fract
 has_clash, contact_probs and the spread over 25 models. Questions sit in answer boxes beside each
 task. Ungraded: progress lives in each student's browser.
 
+Below the lessons, **Run the tools yourself** holds the Boltz-2, Chai-1 and ProteinMPNN exercises
+(30 of them, with 10 short lessons). They need a practice terminal, so Linux Practice runs them and
+`tool.html` shows them here in a frame. See "The practice tools".
+
 ## Run it locally
 
 ```bash
@@ -27,6 +31,18 @@ keeps a backup in `data/backups/`. **Publish** commits `data/lessons.json` and p
 Each exercise names a **panel** (what sits beside the task, see the table in the dashboard) and
 optional **checks** (steps the student must do). Questions with a `fact` take their answer from the
 AF3 data, so do not type those answers by hand.
+
+## The practice tools
+
+- The section text and cards are in `data/lessons.json` under `tools`, edited in this dashboard.
+- The lessons and exercises are in `../linux-practice` (tracks `boltz`, `chai`, `mpnn`), edited in
+  the Linux Practice dashboard, which also opens and closes them.
+- `js/tool.js` frames `../linux-practice/index.html?in=fold-lab`. The look comes from Linux
+  Practice's `css/in-fold-lab.css`, which copies this site's sizes and colors. If this site's
+  styles change, change that file too.
+- Both sites share one address on the web, so progress counts are read from Linux Practice's saved
+  progress. `serve.mjs` serves `../linux-practice` at the same place, so it all works locally.
+- Publish Linux Practice first when a change touches both sites.
 
 ## The AF3 data
 
@@ -47,7 +63,7 @@ node tests/run.mjs
 
 AF3 output may be shared publicly for non-commercial teaching, with a conspicuous notice of the
 AlphaFold 3 Output Terms of Use and a citation of Abramson et al. 2024. The footer of every page
-carries both, and `data/files/` holds `AF3_OUTPUT_TERMS_OF_USE.md` and
+with AF3 output carries both (the tool pages have none, and say their output is simulated), and `data/files/` holds `AF3_OUTPUT_TERMS_OF_USE.md` and
 `LEGALLY_BINDING_TERMS_OF_USE.txt`. Do not use Google or DeepMind branding on the site.
 
 ## Tests

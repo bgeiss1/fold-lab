@@ -18,6 +18,11 @@
   <section>
     <ol class="lesson-list" id="lessons"></ol>
   </section>
+  <section class="tools-home" id="tools" hidden>
+    <h2 id="tools-title"></h2>
+    <div class="prose" id="tools-intro"></div>
+    <ol class="lesson-list" id="tool-list"></ol>
+  </section>
   <section class="card">
     <h2>The files</h2>
     <div class="prose" id="files-intro"></div>
@@ -32,6 +37,7 @@
 <footer class="foot"><p></p></footer>
 <script type="module">
 import { $, esc, loadLessons, header, progress, doneCount } from './js/site.js';
+import { loadTools, toolCards, clearTools } from './js/tools.js';
 const site = await loadLessons();
 header(site);
 $('title').textContent = site.title;
@@ -48,9 +54,17 @@ const draw = () => {
   }).join('');
 };
 draw();
+const drawTools = async () => {
+  if (!site.tools) return;
+  $('tools-title').textContent = site.tools.title;
+  $('tools-intro').innerHTML = site.tools.intro;
+  $('tool-list').innerHTML = toolCards(await loadTools(site));
+  $('tools').hidden = false;
+};
+drawTools();
 $('files').innerHTML = '<tr><th>File</th><th>What it is</th><th>Size</th></tr>' + site.files.map(f =>
   `<tr><td><a class="mono dl" href="data/files/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.about}</td><td class="mono">${esc(f.size)}</td></tr>`).join('');
-$('clear').onclick = () => { if (confirm('Forget every exercise you finished, in this browser?')) { progress.clear(); draw(); header(site); } };
+$('clear').onclick = () => { if (confirm('Forget every exercise you finished, in this browser?')) { progress.clear(); clearTools(site); draw(); drawTools(); header(site); } };
 </script>
 </body>
 </html>

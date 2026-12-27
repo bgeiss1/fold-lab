@@ -57,3 +57,11 @@
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
 .foot .terms { font-size: 0.8rem; }
+
+/* The practice tools: a second set of cards on the home page, and the frame on tool.html. The
+   frame has no edge of its own, and Linux Practice's css/in-fold-lab.css styles what is in it. */
+.tools-home { display: grid; gap: 12px; }
+.tools-home .prose { max-width: 80ch; }
+.practice { display: block; width: 100%; height: 640px; border: 0; }
+.lesson-card.later > div { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; height: 100%; color: var(--muted); }
+.lesson-card.later .num { color: var(--muted); }

@@ -7,7 +7,7 @@ out=${1:-_site}
 cd "$(dirname "$0")/.."
 rm -rf "$out" && mkdir -p "$out/data" "$out/js"
 
-for f in index.html lesson.html; do cp "$f" "$out/"; done
+for f in index.html lesson.html tool.html; do cp "$f" "$out/"; done
 cp -R css vendor "$out/"
 [ -d img ] && mkdir -p "$out/img" && find img -maxdepth 1 -type f ! -name "*.md" -exec cp {} "$out/img/" \;
 for f in js/*.js; do [ "$f" = js/admin.js ] || cp "$f" "$out/js/"; done

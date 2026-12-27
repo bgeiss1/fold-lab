@@ -44,6 +44,7 @@ function styleWarnings(html) {
 const safe = v => String(v).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+=/gi, ' data-x=');
 
 function current() {
+  if (sel.t === 'tools') return draft.tools;
   if (sel.t === 'lesson') return draft.lessons[sel.l];
   if (sel.t === 'ex') return draft.lessons[sel.l].exercises[sel.e];
   return draft;
@@ -62,6 +63,7 @@ function drawTree() {
       html += `<button type="button" class="ex" data-t="ex" data-l="${li}" data-e="${ei}" aria-current="${sel.t === 'ex' && sel.l === li && sel.e === ei}"><span>${ei + 1}. ${esc(e.title)}</span>${!se || J(se) !== J(e) ? '<span class="ch">changed</span>' : ''}</button>`;
     });
   });
+  if (draft.tools) html += `<button type="button" class="lesson" data-t="tools" aria-current="${sel.t === 'tools'}"><span>Run the tools yourself</span>${J(draft.tools) !== J(saved.tools) ? '<span class="ch">changed</span>' : ''}</button>`;
   html += '<button type="button" data-add-lesson class="lesson">+ Add a lesson</button>';
   $('tree').innerHTML = html;
 }
@@ -87,6 +89,12 @@ function drawForm() {
       ${textField('install', 'Running AF3 yourself', o, { html: true })}
       ${textField('footer', 'Footer (keep the AlphaFold3 terms notice and citation)', o, { html: true })}
       ${jsonField('files', 'Files in the course folder', o.files, 'name, about (HTML) and size. The files themselves live in data/files/.')}`;
+  } else if (sel.t === 'tools') {
+    html = `<h2>Run the tools yourself</h2>
+      <p class="small muted">The Boltz-2, Chai-1 and ProteinMPNN lessons and exercises are edited in the Linux Practice dashboard, because they use its practice terminal. Here you edit the section and cards that lead to them.</p>
+      ${textField('title', 'Section title', o)}${textField('intro', 'Section introduction', o, { html: true })}
+      ${textField('footer', 'Footer on the tool pages', o, { html: true })}
+      ${jsonField('items', 'Cards', o.items, 'id (the Linux Practice track), name (in the bar at the top), title and summary.')}`;
   } else if (sel.t === 'lesson') {
     html = `<h2>Lesson ${sel.l + 1}</h2>${textField('title', 'Title', o)}${textField('id', 'Id', o, { note: 'used in the web address and saved progress' })}
       ${textField('summary', 'Summary on the home page', o, { html: true })}${textField('intro', 'Read this first', o, { html: true })}

@@ -80,8 +80,12 @@ export function handler(dir) {
     }
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path.endsWith('/')) path += 'index.html';
-    const file = normalize(join(dir, path));
-    if (!file.startsWith(normalize(dir + sep)) && file !== normalize(dir)) return void res.writeHead(403).end();
+    // On the web Linux Practice sits beside this site, and tool.html frames it. Serve the copy
+    // beside this folder at the same place, so the tool pages work here too.
+    const base = path.startsWith('/linux-practice/') ? join(dir, '..') : dir;
+    const file = normalize(join(base, path));
+    const allowed = base === dir ? dir : join(base, 'linux-practice');
+    if (!file.startsWith(normalize(allowed + sep)) && file !== normalize(allowed)) return void res.writeHead(403).end();
     try {
       const data = await readFile(file);
       res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });

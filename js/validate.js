@@ -18,6 +18,16 @@ export function validateSite(site) {
     else names.add(f.name);
     if (typeof f?.about !== 'string') out.push(`File ${f?.name || i + 1}: "about" must be text.`);
   });
+  const t = site.tools;
+  if (!t || typeof t !== 'object') out.push('Tools: the "Run the tools yourself" section is missing. Reload the dashboard to get it back.');
+  else {
+    for (const k of ['title', 'intro', 'footer']) if (typeof t[k] !== 'string') out.push(`Tools: "${k}" must be text.`);
+    if (!Array.isArray(t.items)) out.push('Tools: "items" must be a list.');
+    else t.items.forEach((x, i) => {
+      if (!ID.test(x?.id || '')) out.push(`Tool ${i + 1}: the id must be the id of a Linux Practice track, such as boltz.`);
+      for (const k of ['name', 'title', 'summary']) if (typeof x?.[k] !== 'string') out.push(`Tool ${i + 1}: "${k}" must be text.`);
+    });
+  }
   if (!Array.isArray(site.lessons) || !site.lessons.length) return [...out, 'Site: "lessons" must be a list with at least one lesson.'];
   const lessonIds = new Set();
   site.lessons.forEach((l, li) => {

@@ -1,10 +1,10 @@
 {
  "title": "Fold Lab",
- "subtitle": "AlphaFold3 structure prediction · MIP 662",
- "intro": "<p>Fold Lab walks through a real AlphaFold3 prediction from start to finish: the protein, the input file, the MSA, the run on bgeissgpu-01, the files AF3 writes and every confidence metric in them. The protein is a flavivirus NS3 (a protease and a helicase in one chain) folded with one ATP.</p>\n<p>Every number on this site comes from real AF3 runs on our cluster. We made 25 models of the protein with ATP, 25 of the protein alone, and 25 of the protein with ATP but no MSA. Use it for the Week 5 recitation and as a guide for Miniproject 1. Nothing is graded and your progress stays in this browser.</p>",
+ "subtitle": "Structure prediction and sequence design · MIP 662",
+ "intro": "<p>Fold Lab walks through a real AlphaFold3 prediction from start to finish: the protein, the input file, the MSA, the run on bgeissgpu-01, the files AF3 writes and every confidence metric in them. The protein is a flavivirus NS3 (a protease and a helicase in one chain) folded with one ATP.</p>\n<p>Every number in the AlphaFold3 lessons comes from real AF3 runs on our cluster. We made 25 models of the protein with ATP, 25 of the protein alone, and 25 of the protein with ATP but no MSA. Use it for the Week 5 recitation and as a guide for Miniproject 1. Nothing is graded and your progress stays in this browser.</p>\n<p>Below the lessons, three sets of exercises let you run Boltz-2, Chai-1 and ProteinMPNN yourself in a practice terminal.</p>",
  "filesIntro": "<p>These are the real files from the runs. Open the models in PyMOL, ChimeraX or VMD and repeat what you do here. The mmCIF B-factor column holds pLDDT.</p>",
  "install": "<p>On bgeissgpu-01, AF3 is installed as a module that only runs inference. It does not have the genetic databases, so build the MSA first (we used the ColabFold MMseqs2 server) and put it in the input JSON with <code>\"unpairedMsa\"</code>, <code>\"pairedMsa\": \"\"</code> and <code>\"templates\": []</code>. Then run AF3 with <code>--run_data_pipeline=false</code>.</p>\n<p>The AF3 code is on <a href=\"https://github.com/google-deepmind/alphafold3\">GitHub</a>. The model weights are only available from Google DeepMind on request, for non-commercial use. For a quick try without a cluster, the <a href=\"https://alphafoldserver.com\">AlphaFold Server</a> runs the same model in a browser.</p>",
- "footer": "<p>The structures and confidence values on this site are AlphaFold3 output and are provided under and subject to the <a href=\"https://github.com/google-deepmind/alphafold3/blob/main/OUTPUT_TERMS_OF_USE.md\">AlphaFold 3 Output Terms of Use</a>. The site rounds and regroups them for display but does not change them. AlphaFold3: Abramson, J. et al. Accurate structure prediction of biomolecular interactions with AlphaFold 3. <i>Nature</i> 630, 493 to 500 (2024). This site is not affiliated with or endorsed by Google DeepMind. Nothing you do here is sent anywhere, and your progress is saved in this browser only.</p>",
+ "footer": "<p>The structures and confidence values in the AlphaFold3 lessons and files are AlphaFold3 output and are provided under and subject to the <a href=\"https://github.com/google-deepmind/alphafold3/blob/main/OUTPUT_TERMS_OF_USE.md\">AlphaFold 3 Output Terms of Use</a>. The site rounds and regroups them for display but does not change them. AlphaFold3: Abramson, J. et al. Accurate structure prediction of biomolecular interactions with AlphaFold 3. <i>Nature</i> 630, 493 to 500 (2024). This site is not affiliated with or endorsed by Google DeepMind. Nothing you do here is sent anywhere, and your progress is saved in this browser only.</p>",
  "files": [
   {
    "name": "ns3_atp_input.json",
@@ -47,6 +47,31 @@
    "size": "1 KB"
   }
  ],
+ "tools": {
+  "title": "Run the tools yourself",
+  "intro": "<p>These exercises run in a practice copy of bgeissgpu-01, so nothing you type can break anything. The files, structures and scores in them are made up for practice, unlike the AlphaFold3 lessons above. You will need Slurm and <code>nano</code>, which <a href=\"https://bgeiss1.github.io/linux-practice/\">Linux Practice</a> covers.</p>",
+  "footer": "<p>The terminal in these exercises is a simulation. Nothing here runs on a real server, and the structures and scores it prints are made up for practice. Your progress is saved in this browser only.</p>",
+  "items": [
+   {
+    "id": "boltz",
+    "name": "Boltz-2",
+    "title": "Predict structures with Boltz-2",
+    "summary": "Single chains, complexes, whole folders, and the batch jobs that run them."
+   },
+   {
+    "id": "chai",
+    "name": "Chai-1",
+    "title": "Predict complexes with Chai-1",
+    "summary": "Proteins with ligands, FASTA headers, MSAs and array jobs."
+   },
+   {
+    "id": "mpnn",
+    "name": "ProteinMPNN",
+    "title": "Design sequences with ProteinMPNN",
+    "summary": "Go from a backbone to sequences: chains, temperatures, fixed residues and picking designs."
+   }
+  ]
+ },
  "lessons": [
   {
    "id": "protein",

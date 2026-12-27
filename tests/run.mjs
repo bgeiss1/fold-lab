@@ -57,6 +57,8 @@ for (const l of site.lessons) {
     for (const q of e.questions || []) texts.push([`${l.id}/${e.id}.q`, q.ask], [`${l.id}/${e.id}.qhint`, q.hint || ''], [`${l.id}/${e.id}.qwhy`, q.why || '']);
   }
 }
+for (const k of ['title', 'intro', 'footer']) texts.push([`tools.${k}`, site.tools[k]]);
+for (const t of site.tools.items) texts.push([`tools/${t.id}.title`, t.title], [`tools/${t.id}.summary`, t.summary]);
 for (const [k, v] of texts) {
   const p = prose(v);
   ok(!/[—–]/.test(p), `${k}: no em or en dashes`);
@@ -140,6 +142,23 @@ r = await saveLessons(tmp, '{"title": 1}');
 ok(r.status === 400, 'the server refuses lessons that fail validation');
 rmSync(tmp, { recursive: true, force: true });
 
+// The practice tools. Linux Practice sits beside this folder on the Mac, but not on GitHub.
+{
+  const { tools, ...without } = site;
+  ok(validateSite(without).some(p => p.startsWith('Tools:')), 'a site without the tools section is refused, so an old dashboard tab cannot drop it');
+  ok(validateSite({ ...site, tools: { ...tools, items: [{ id: 'Bad Id' }] } }).length > 1, 'a bad tool card is refused');
+  const { isOpen, toolCards } = await import('../js/tools.js');
+  const day = new Date(2027, 1, 26);
+  ok(isOpen({}, day) && !isOpen({ available: false }, day) && isOpen({ available: false, opens: '2027-02-26' }, day) && !isOpen({ available: false, opens: '2027-02-27' }, day), 'a tool opens and closes like a Linux Practice track');
+  const card = { id: 'x', name: 'X', title: 'X', summary: '', all: 10, n: 10, open: true };
+  ok(toolCards([card]).includes('10/10') && toolCards([card]).includes('done') && !toolCards([{ ...card, open: false }]).includes('href'), 'cards show the count, and a closed tool has no link');
+  const lp = join(root, '../linux-practice/scenarios/tracks.json');
+  if (existsSync(lp)) {
+    const tracks = JSON.parse(readFileSync(lp, 'utf8')).tracks;
+    for (const t of tools.items) ok(tracks.find(x => x.id === t.id)?.site === 'fold-lab', `${t.id} is a Linux Practice track shown in Fold Lab`);
+  }
+}
+
 const srv = createServer(handler(root)).listen(0, '127.0.0.1');
 await new Promise(res => srv.once('listening', res));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -149,6 +168,8 @@ res = await fetch(base + '/data/files/ns3_atp_model.cif');
 ok(res.ok && res.headers.get('content-type').startsWith('text/plain'), 'the mmCIF is served as text');
 res = await fetch(base + '/..%2fpackage.json');
 ok(res.status === 403 || res.status === 404, 'paths outside the folder are refused');
+res = await fetch(base + '/linux-practice/..%2fmaster-dashboard/data/sites.json');
+ok(res.status === 403 || res.status === 404, 'only Linux Practice is served from beside this folder');
 srv.close();
 
 if (spawnSync('bash', ['--version']).status === 0) {
@@ -157,6 +178,7 @@ if (spawnSync('bash', ['--version']).status === 0) {
   ok(!existsSync(join(out, 'admin.html')) && !existsSync(join(out, 'js/admin.js')) && !existsSync(join(out, 'serve.mjs')), 'the Pages build leaves out the dashboard and the server');
   ok(existsSync(join(out, 'js/fold/panels.js')) && existsSync(join(out, 'vendor/3Dmol-min.js')), 'it includes the panels and 3Dmol.js');
   ok(existsSync(join(out, 'data/files/ns3_atp_model.cif')) && existsSync(join(out, 'data/af3/ns3_atp/samples.json')) && existsSync(join(out, 'data/files/LEGALLY_BINDING_TERMS_OF_USE.txt')), 'it includes the AF3 data and the terms notice');
+  ok(existsSync(join(out, 'tool.html')) && existsSync(join(out, 'js/tool.js')) && existsSync(join(out, 'js/tools.js')), 'it includes the tool pages');
   ok(!existsSync(join(out, 'data/facts.json')), 'it leaves out facts.json (the answers)');
   ok(readFileSync(join(out, 'lesson.html'), 'utf8').includes('noindex'), 'NOINDEX=1 adds the noindex tag');
   rmSync(out, { recursive: true, force: true });
