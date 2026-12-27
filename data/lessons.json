@@ -49,7 +49,7 @@
  ],
  "tools": {
   "title": "Run the tools yourself",
-  "intro": "<p>These exercises run in a practice copy of bgeissgpu-01, so nothing you type can break anything. The files, structures and scores in them are made up for practice, unlike the AlphaFold3 lessons above. You will need Slurm and <code>nano</code>, which <a href=\"https://bgeiss1.github.io/linux-practice/\">Linux Practice</a> covers.</p>",
+  "intro": "<p>These exercises run in a practice copy of bgeissgpu-01, so nothing you type can break anything. The files, structures and scores in them are made up for practice, unlike the AlphaFold3 lessons above. You will use Slurm and <code>nano</code>.</p>",
   "footer": "<p>The terminal in these exercises is a simulation. Nothing here runs on a real server, and the structures and scores it prints are made up for practice. Your progress is saved in this browser only.</p>",
   "items": [
    {

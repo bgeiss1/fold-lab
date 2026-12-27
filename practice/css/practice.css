@@ -1,0 +1,65 @@
+/* The look of Fold Lab's own lessons, on top of app.css. ../js/tool.js frames this page under Fold
+   Lab's header and footer. The sizes are copied from ../../css/style.css and fold.css, so if those
+   change, change these too. The scope keeps the editor (admin.html) as it is. */
+.practice-page .wrap { max-width: 1800px; padding: 24px max(16px, 3vw) 32px; display: grid; gap: 18px; }
+.practice-page .wrap > * { min-width: 0; }
+
+/* page heading */
+.practice-page .eyebrow a { color: inherit; }
+.practice-page .track, .practice-page .lz, .practice-page .guide { padding-block: 0; }
+.practice-page .track { max-width: 1320px; width: 100%; margin-inline: auto; }
+.practice-page .track .muted { color: var(--fg); }
+.practice-page .lg-body .muted, .practice-page .guide-link .muted, .practice-page .ex .muted { color: var(--muted); }
+.practice-page .lg-body h2 { font: 700 15px/1.55 var(--font-body); color: var(--fg); }
+.practice-page .lg-body .label { display: none; }
+
+/* exercise tabs */
+.practice-page main > .ex-tabs, .practice-page .lz > .ex-tabs { margin: 0; }
+.practice-page .ex-tabs .lesson-tab { border-left: 1px solid var(--line); padding-left: 12px; }
+.practice-page .ex-tabs .lesson-tab.done { padding-left: 6px; }
+.practice-page .ex-tabs .lesson-tab[aria-selected=true] { border-color: var(--accent); }
+
+/* the task and the terminal: two cards side by side, not one joined box */
+.practice-page .bench { grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 18px; margin: 0; border: 0; border-radius: 0; overflow: visible; min-height: 0; background: none; align-items: start; }
+.practice-page .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; gap: 12px; }
+.practice-page .bench > .term { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); min-height: 520px; }
+@media (max-width: 1100px) { .practice-page .bench { grid-template-columns: minmax(0, 1fr); } }
+.practice-page .story, .practice-page .lesson-body, .practice-page .coach { font-size: 15px; line-height: 1.55; }
+.practice-page .panel .label { color: var(--muted); }
+
+/* tasks look like Fold Lab's checks */
+.practice-page .tasks { gap: 4px; }
+.practice-page .tasks li { grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 0.9rem; line-height: 1.55; background: var(--surface); color: var(--fg); }
+.practice-page .tasks li.current { background: var(--surface); border-color: var(--purple); border-left-width: 4px; }
+.practice-page .tasks .box, .practice-page .tasks li.current .box, .practice-page .tasks li.done .box { width: auto; height: auto; margin: 0; border: 0; background: none; display: block; font-size: inherit; font-weight: 700; color: var(--ok); }
+.practice-page .tasks .box:empty::before { content: "○"; color: var(--purple); }
+.practice-page .answer-form input { font: 0.92rem var(--font-mono); padding: 7px 10px; border-radius: 8px; }
+
+/* hints, notes and the finished card */
+.practice-page .hint-list { background: none; border: 0; padding: 0 0 0 1.3em; }
+.practice-page .hint-list li { background: var(--tan); color: var(--csu-green); border-radius: 8px; padding: 6px 10px; }
+.practice-page .lz-hint { flex: 1; background: var(--tan); color: var(--csu-green); border-radius: 8px; padding: 6px 10px; }
+.practice-page .hint-list li code, .practice-page .lz-hint code { border-color: transparent; }
+.practice-page .lz-note { background: var(--tan); color: var(--csu-green); border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; }
+.practice-page .lz-note .label { color: inherit; }
+.practice-page .done-card { background: var(--surface); border: 1px solid var(--ok); color: var(--fg); border-radius: 12px; }
+.practice-page .done-card { justify-items: start; }
+.practice-page .done-card strong { color: var(--ok); font-weight: 600; }
+
+/* lesson pages: full width cards, with the text at a readable width */
+.practice-page .lz { max-width: none; }
+.practice-page .lz-try > p, .practice-page .lz-quiz > p { max-width: 80ch; }
+.practice-page .lz-cmd, .practice-page .lz-try, .practice-page .lz-quiz { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; gap: 12px; }
+.practice-page .lz-try.ok, .practice-page .lz-quiz:has(.right) { border-color: var(--ok); }
+.practice-page .lz-stands { font: inherit; color: var(--muted); }
+.practice-page .lz-cmd-name { font-size: 1rem; font-weight: 600; }
+.practice-page .lz-example figcaption, .practice-page .lz-flags { font-size: 0.88rem; }
+.practice-page .lz-end { border-top: 0; padding-top: 0; }
+
+/* answers look like Fold Lab's choices */
+.practice-page .lz-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.practice-page .lz-options button { border-color: var(--line); border-radius: 999px; padding: 6px 12px; color: var(--fg); font-weight: 400; background: var(--surface); }
+.practice-page .lz-options button:hover:not(:disabled) { border-color: var(--csu-green); }
+.practice-page .lz-options button.right { border-color: var(--csu-green); background: var(--tan); color: var(--csu-green); }
+.practice-page .lz-options button.wrong { border-color: var(--purple); color: var(--purple); opacity: 1; }
+.practice-page .lz-why { font-size: 0.86rem; }

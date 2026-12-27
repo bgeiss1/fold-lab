@@ -1,16 +1,16 @@
 // The "Run the tools yourself" exercises: Boltz-2, Chai-1 and ProteinMPNN. They need a practice
-// terminal, so Linux Practice runs them and tool.html shows them here in a frame. Both sites are
-// on the same address, so this page can read which exercises exist and which are finished.
+// terminal, which lives in practice/, and tool.html shows them in a frame.
 import { esc } from './site.js';
 
-export const PRACTICE = '../linux-practice/';
-const STORE = 'linux-practice:v1';
+export const PRACTICE = 'practice/';
+const STORE = 'fold-lab-tools:v1'; // written by practice/js/app.js
 
 function saved() {
   try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
 }
 
-// The same rule as Linux Practice: open, closed, or open from a date (its dashboard sets this).
+// Open, closed, or open from a date (set in the exercise editor). The same rule as trackOpen in
+// practice/engine/tutorial.js.
 export function isOpen(track, today = new Date()) {
   if (track.available !== false) return true;
   if (!track.opens) return false;
@@ -18,8 +18,8 @@ export function isOpen(track, today = new Date()) {
   return `${today.getFullYear()}-${two(today.getMonth() + 1)}-${two(today.getDate())}` >= track.opens;
 }
 
-// Each tool with its number of exercises, how many are done, and whether it is open. If Linux
-// Practice cannot be read, the cards still show, without a count.
+// Each tool with its number of exercises, how many are done, and whether it is open. If the
+// list cannot be read, the cards still show, without a count.
 export async function loadTools(site) {
   let tracks = [];
   try { tracks = (await (await fetch(`${PRACTICE}scenarios/tracks.json`, { cache: 'no-cache' })).json()).tracks; } catch { /* no counts */ }
@@ -46,7 +46,7 @@ export async function tickBar(site) {
   }
 }
 
-// "Clear my progress" forgets these exercises and leaves the rest of Linux Practice alone.
+// "Clear my progress" forgets these exercises too.
 export function clearTools(site) {
   const p = saved();
   const mine = key => site.tools.items.some(t => key.startsWith(`${t.id}-`) || key.startsWith(`${t.id}/`));

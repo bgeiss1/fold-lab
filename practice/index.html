@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" class="practice-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run the tools yourself · Fold Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/practice.css">
+  <script>
+    // This page has no header of its own. Opened by itself, go to the Fold Lab page around it.
+    if (window.parent === window) {
+      var m = location.hash.match(/^#\/(?:track|learn|s)\/(boltz|chai|mpnn)\b/);
+      location.replace('../tool.html?t=' + (m ? m[1] : 'boltz') + (location.search ? '&preview' : '') + location.hash);
+    }
+  </script>
+  <script src="js/frame-fit.js" defer></script>
+</head>
+<body>
+  <main id="app" class="wrap" aria-live="polite">
+    <p class="loading">Loading exercises…</p>
+  </main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

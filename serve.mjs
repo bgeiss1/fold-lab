@@ -6,12 +6,14 @@
 //                    after checking them and copying the old file to data/backups/.
 // POST /api/publish  commits data/lessons.json and pushes (only once this folder is a git repo
 //                    with a remote; until then it says so).
+// /practice/__local  is for the exercise editor (practice/admin.html): see tools/practice_server.mjs.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { validateSite } from './js/validate.js';
+import { practiceApi } from './tools/practice_server.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT) || 8008;
@@ -75,17 +77,15 @@ export function handler(dir) {
         return json(res, status, out);
       }
       if (req.method === 'POST' && req.url === '/api/publish') return void await publish(res);
+      const p = await practiceApi(dir, req.method, req.url, () => body(req, 2e7));
+      if (p) return json(res, p.status, p.out);
     } catch (e) {
       return json(res, 500, { ok: false, message: String(e.message || e) });
     }
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path.endsWith('/')) path += 'index.html';
-    // On the web Linux Practice sits beside this site, and tool.html frames it. Serve the copy
-    // beside this folder at the same place, so the tool pages work here too.
-    const base = path.startsWith('/linux-practice/') ? join(dir, '..') : dir;
-    const file = normalize(join(base, path));
-    const allowed = base === dir ? dir : join(base, 'linux-practice');
-    if (!file.startsWith(normalize(allowed + sep)) && file !== normalize(allowed)) return void res.writeHead(403).end();
+    const file = normalize(join(dir, path));
+    if (!file.startsWith(normalize(dir + sep)) && file !== normalize(dir)) return void res.writeHead(403).end();
     try {
       const data = await readFile(file);
       res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });

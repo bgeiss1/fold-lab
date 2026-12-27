@@ -6,6 +6,6 @@
   "type": "module",
   "scripts": {
     "serve": "node serve.mjs",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs && node --test tests/practice/*.test.mjs"
   }
 }

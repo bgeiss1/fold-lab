@@ -91,10 +91,11 @@ function drawForm() {
       ${jsonField('files', 'Files in the course folder', o.files, 'name, about (HTML) and size. The files themselves live in data/files/.')}`;
   } else if (sel.t === 'tools') {
     html = `<h2>Run the tools yourself</h2>
-      <p class="small muted">The Boltz-2, Chai-1 and ProteinMPNN lessons and exercises are edited in the Linux Practice dashboard, because they use its practice terminal. Here you edit the section and cards that lead to them.</p>
+      <p class="small muted">Here you edit the section and the cards on the home page. The lessons and exercises use a practice terminal, so they have their own editor, which also opens and closes each tool. Save your changes here before you go there.</p>
+      <div class="acts"><a class="btn" href="practice/admin.html">Edit the exercises</a>${(o.items || []).map(t => `<a class="btn ghost" href="practice/admin.html#/lessons/${esc(t.id)}">${esc(t.name)} lessons</a>`).join('')}</div>
       ${textField('title', 'Section title', o)}${textField('intro', 'Section introduction', o, { html: true })}
       ${textField('footer', 'Footer on the tool pages', o, { html: true })}
-      ${jsonField('items', 'Cards', o.items, 'id (the Linux Practice track), name (in the bar at the top), title and summary.')}`;
+      ${jsonField('items', 'Cards', o.items, 'id (as in practice/scenarios/tracks.json), name (in the bar at the top), title and summary.')}`;
   } else if (sel.t === 'lesson') {
     html = `<h2>Lesson ${sel.l + 1}</h2>${textField('title', 'Title', o)}${textField('id', 'Id', o, { note: 'used in the web address and saved progress' })}
       ${textField('summary', 'Summary on the home page', o, { html: true })}${textField('intro', 'Read this first', o, { html: true })}

@@ -142,20 +142,21 @@ r = await saveLessons(tmp, '{"title": 1}');
 ok(r.status === 400, 'the server refuses lessons that fail validation');
 rmSync(tmp, { recursive: true, force: true });
 
-// The practice tools. Linux Practice sits beside this folder on the Mac, but not on GitHub.
+// The practice tools. Their exercises are tested in tests/practice/.
 {
   const { tools, ...without } = site;
   ok(validateSite(without).some(p => p.startsWith('Tools:')), 'a site without the tools section is refused, so an old dashboard tab cannot drop it');
   ok(validateSite({ ...site, tools: { ...tools, items: [{ id: 'Bad Id' }] } }).length > 1, 'a bad tool card is refused');
+  ok(!/linux[- ]practice/i.test(JSON.stringify(tools)), 'the tools section does not name or link to Linux Practice');
   const { isOpen, toolCards } = await import('../js/tools.js');
   const day = new Date(2027, 1, 26);
   ok(isOpen({}, day) && !isOpen({ available: false }, day) && isOpen({ available: false, opens: '2027-02-26' }, day) && !isOpen({ available: false, opens: '2027-02-27' }, day), 'a tool opens and closes like a Linux Practice track');
   const card = { id: 'x', name: 'X', title: 'X', summary: '', all: 10, n: 10, open: true };
   ok(toolCards([card]).includes('10/10') && toolCards([card]).includes('done') && !toolCards([{ ...card, open: false }]).includes('href'), 'cards show the count, and a closed tool has no link');
-  const lp = join(root, '../linux-practice/scenarios/tracks.json');
-  if (existsSync(lp)) {
-    const tracks = JSON.parse(readFileSync(lp, 'utf8')).tracks;
-    for (const t of tools.items) ok(tracks.find(x => x.id === t.id)?.site === 'fold-lab', `${t.id} is a Linux Practice track shown in Fold Lab`);
+  // Fold Lab stands on its own: nothing it ships loads, links to or names Linux Practice.
+  const shipped = dir => readdirSync(join(root, dir), { recursive: true }).map(f => join(dir, String(f))).filter(f => /\.(js|json|css|html)$/.test(f));
+  for (const f of ['index.html', 'lesson.html', 'tool.html', 'admin.html', 'data/lessons.json', ...shipped('js'), ...shipped('css'), ...shipped('practice')]) {
+    ok(!/linux[-_ ]practice/i.test(readFileSync(join(root, f), 'utf8')), `${f} does not refer to Linux Practice`);
   }
 }
 
@@ -168,8 +169,10 @@ res = await fetch(base + '/data/files/ns3_atp_model.cif');
 ok(res.ok && res.headers.get('content-type').startsWith('text/plain'), 'the mmCIF is served as text');
 res = await fetch(base + '/..%2fpackage.json');
 ok(res.status === 403 || res.status === 404, 'paths outside the folder are refused');
-res = await fetch(base + '/linux-practice/..%2fmaster-dashboard/data/sites.json');
-ok(res.status === 403 || res.status === 404, 'only Linux Practice is served from beside this folder');
+res = await fetch(base + '/linux-practice/index.html');
+ok(res.status === 404, 'nothing beside this folder is served');
+res = await fetch(base + '/practice/index.html');
+ok(res.ok, 'the practice terminal is served');
 srv.close();
 
 if (spawnSync('bash', ['--version']).status === 0) {
@@ -179,6 +182,8 @@ if (spawnSync('bash', ['--version']).status === 0) {
   ok(existsSync(join(out, 'js/fold/panels.js')) && existsSync(join(out, 'vendor/3Dmol-min.js')), 'it includes the panels and 3Dmol.js');
   ok(existsSync(join(out, 'data/files/ns3_atp_model.cif')) && existsSync(join(out, 'data/af3/ns3_atp/samples.json')) && existsSync(join(out, 'data/files/LEGALLY_BINDING_TERMS_OF_USE.txt')), 'it includes the AF3 data and the terms notice');
   ok(existsSync(join(out, 'tool.html')) && existsSync(join(out, 'js/tool.js')) && existsSync(join(out, 'js/tools.js')), 'it includes the tool pages');
+  for (const f of ['index.html', 'js/app.js', 'engine/shell.js', 'css/practice.css', 'scenarios/tracks.json', 'tutorials/boltz.json']) ok(existsSync(join(out, 'practice', f)), `it includes practice/${f}`);
+  ok(!existsSync(join(out, 'practice/admin.html')) && !existsSync(join(out, 'practice/js/admin.js')) && !existsSync(join(out, 'practice/js/admin-core.js')) && !existsSync(join(out, 'practice/css/admin.css')) && !existsSync(join(out, 'tools')), 'it leaves out the exercise editor');
   ok(!existsSync(join(out, 'data/facts.json')), 'it leaves out facts.json (the answers)');
   ok(readFileSync(join(out, 'lesson.html'), 'utf8').includes('noindex'), 'NOINDEX=1 adds the noindex tag');
   rmSync(out, { recursive: true, force: true });

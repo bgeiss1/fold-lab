@@ -10,8 +10,7 @@ has_clash, contact_probs and the spread over 25 models. Questions sit in answer 
 task. Ungraded: progress lives in each student's browser.
 
 Below the lessons, **Run the tools yourself** holds the Boltz-2, Chai-1 and ProteinMPNN exercises
-(30 of them, with 10 short lessons). They need a practice terminal, so Linux Practice runs them and
-`tool.html` shows them here in a frame. See "The practice tools".
+(30 of them, with 10 short lessons), in a simulated terminal. See "The practice tools".
 
 ## Run it locally
 
@@ -34,15 +33,24 @@ AF3 data, so do not type those answers by hand.
 
 ## The practice tools
 
-- The section text and cards are in `data/lessons.json` under `tools`, edited in this dashboard.
-- The lessons and exercises are in `../linux-practice` (tracks `boltz`, `chai`, `mpnn`), edited in
-  the Linux Practice dashboard, which also opens and closes them.
-- `js/tool.js` frames `../linux-practice/index.html?in=fold-lab`. The look comes from Linux
-  Practice's `css/in-fold-lab.css`, which copies this site's sizes and colors. If this site's
-  styles change, change that file too.
-- Both sites share one address on the web, so progress counts are read from Linux Practice's saved
-  progress. `serve.mjs` serves `../linux-practice` at the same place, so it all works locally.
-- Publish Linux Practice first when a change touches both sites.
+Everything is in `practice/`, a small site of its own that `tool.html` shows in a frame under the
+Fold Lab header:
+
+| Path | What it is |
+|---|---|
+| `practice/scenarios/`, `practice/tutorials/` | the exercises and lessons, one folder or file per tool. `scenarios/tracks.json` lists them and says which tools are open |
+| `practice/engine/` | the simulated terminal, Slurm and programs |
+| `practice/js/`, `practice/css/` | the pages. `css/practice.css` copies this site's sizes and colors, so change it when they change |
+| `practice/admin.html` | the exercise editor. Open it from "Run the tools yourself" in the lesson dashboard, or from the master dashboard |
+| `tools/practice_server.mjs` | the part of `serve.mjs` that saves and publishes for the editor |
+
+- The section text and the cards on the home page are in `data/lessons.json` under `tools`, edited
+  in the lesson dashboard.
+- Progress is saved in the browser under `fold-lab-tools:v1`.
+- `practice/` started as a copy of Linux Practice (27 Dec 2026) and is now separate. Linux Practice's
+  Slurm lessons still run simulated Boltz-2 and ProteinMPNN jobs, so a fix to a simulated program in
+  `practice/engine/` may be needed in `../linux-practice/engine/` too. Nothing keeps them in step.
+- Exercise and lesson formats: `practice/docs/scenarios.md` and `tutorials.md`.
 
 ## The AF3 data
 

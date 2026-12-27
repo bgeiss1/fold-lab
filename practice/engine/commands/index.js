@@ -1,0 +1,96 @@
+// Every command the practice shell understands, by name.
+
+import * as files from './files.js';
+import * as text from './text.js';
+import * as slurm from './slurm.js';
+import * as misc from './misc.js';
+import * as packages from './packages.js';
+import * as archive from './archive.js';
+import * as transfer from './transfer.js';
+import * as procs from './procs.js';
+
+export const COMMANDS = {
+  // files and folders
+  pwd: files.pwd,
+  cd: files.cd,
+  ls: files.ls,
+  mkdir: files.mkdir,
+  rmdir: files.rmdir,
+  touch: files.touch,
+  rm: files.rm,
+  cp: files.cp,
+  mv: files.mv,
+  chmod: files.chmod,
+  find: files.find,
+  tar: archive.tar,
+  gzip: archive.gzip,
+  gunzip: archive.gzip,
+  du: archive.du,
+  // reading text
+  cat: text.cat,
+  less: text.less,
+  more: text.less,
+  head: text.head,
+  tail: text.tail,
+  wc: text.wc,
+  grep: text.grep,
+  sort: text.sort,
+  uniq: text.uniq,
+  cut: text.cut,
+  diff: text.diff,
+  echo: text.echo,
+  // environment and Slurm
+  module: slurm.module,
+  ml: (ctx) => slurm.module({ ...ctx, args: ctx.args.length ? ['load', ...ctx.args] : ['list'] }),
+  sbatch: slurm.sbatch,
+  squeue: slurm.squeue,
+  scancel: slurm.scancel,
+  sacct: slurm.sacct,
+  seff: slurm.seff,
+  sinfo: slurm.sinfo,
+  srun: slurm.srun,
+  'nvidia-smi': slurm.nvidiaSmi,
+  // running programs (processes), which are not the same as Slurm jobs
+  ps: procs.ps,
+  top: procs.top,
+  htop: procs.htop,
+  kill: procs.kill,
+  pkill: procs.pkill,
+  pgrep: procs.pgrep,
+  // everything else
+  help: misc.help,
+  man: misc.man,
+  clear: misc.clear,
+  reset: misc.clear,
+  history: misc.history,
+  whoami: misc.whoami,
+  hostname: misc.hostname,
+  id: misc.id,
+  date: misc.date,
+  exit: misc.exit,
+  logout: misc.exit,
+  which: misc.which,
+  pip: packages.pip,
+  pip3: packages.pip,
+  conda: packages.conda,
+  python: misc.python,
+  python3: misc.python,
+  sudo: misc.sudo,
+  nano: misc.editor,
+  vim: misc.editor,
+  vi: misc.editor,
+  emacs: misc.editor,
+  ssh: misc.ssh,
+  scp: transfer.scp,
+  sleep: misc.sleep,
+  jobs: misc.jobs,
+  export: misc.exportCmd,
+  env: misc.env,
+  bash: misc.bash,
+  sh: misc.bash,
+  basename: misc.basenameCmd,
+  dirname: misc.dirnameCmd,
+  true: misc.trueCmd,
+  false: misc.falseCmd,
+  __script: misc.script,
+};

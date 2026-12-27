@@ -59,7 +59,7 @@
 .foot .terms { font-size: 0.8rem; }
 
 /* The practice tools: a second set of cards on the home page, and the frame on tool.html. The
-   frame has no edge of its own, and Linux Practice's css/in-fold-lab.css styles what is in it. */
+   frame has no edge of its own, and practice/css/practice.css styles what is in it. */
 .tools-home { display: grid; gap: 12px; }
 .tools-home .prose { max-width: 80ch; }
 .practice { display: block; width: 100%; height: 640px; border: 0; }

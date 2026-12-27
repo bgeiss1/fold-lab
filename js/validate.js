@@ -24,7 +24,7 @@ export function validateSite(site) {
     for (const k of ['title', 'intro', 'footer']) if (typeof t[k] !== 'string') out.push(`Tools: "${k}" must be text.`);
     if (!Array.isArray(t.items)) out.push('Tools: "items" must be a list.');
     else t.items.forEach((x, i) => {
-      if (!ID.test(x?.id || '')) out.push(`Tool ${i + 1}: the id must be the id of a Linux Practice track, such as boltz.`);
+      if (!ID.test(x?.id || '')) out.push(`Tool ${i + 1}: the id must be one in practice/scenarios/tracks.json, such as boltz.`);
       for (const k of ['name', 'title', 'summary']) if (typeof x?.[k] !== 'string') out.push(`Tool ${i + 1}: "${k}" must be text.`);
     });
   }
