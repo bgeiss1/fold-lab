@@ -1,5 +1,5 @@
 // Serves this folder at http://localhost:8008/ . Run: node serve.mjs (or npm run serve)
-// Shell Lab uses 8000/8001, the GROMACS visualizer 8002, BindCraft2 8003, RFD4 8004, Plot Lab 8005,
+// Shell Lab uses 8000/8001, GROMACS Lab 8002, BindCraft2 8003, RFD4 8004, Plot Lab 8005,
 // VMD Lab 8006 and PyMOL Lab 8007, so all of them can run at once.
 //
 // POST /api/lessons  saves the lessons from the dashboard (admin.html) to data/lessons.json,
